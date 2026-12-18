@@ -7,6 +7,7 @@ import {
   createItem,
   editRestaurant,
   findItemsInCommunityByExternalIds,
+  findRestaurantsByName,
   getItemInCommunity,
   removeItemFromCommunity,
 } from "@/server/items";
@@ -94,6 +95,40 @@ describeDb("createItem", () => {
     const again = await createItem(db, anna.id, dune);
     expect(again.created).toBe(false);
     expect(await getItemInCommunity(db, item.id, community.id)).not.toBeNull();
+  });
+});
+
+describeDb("findRestaurantsByName", () => {
+  it("matches names case-insensitively among restaurants shown in the community, exact first", async () => {
+    const { community, admin, anna } = await setup();
+    const add = async (title: string, by = anna.id) =>
+      (await createItem(db, by, { category: "restaurant", title, city: "Amsterdam" })).item;
+    const cafe = await add("Café Modern");
+    const modernist = await add("Modernist Kitchen");
+    await add("Ramen Kingdom");
+    const removed = await add("Modern Times");
+    await removeItemFromCommunity(db, admin.id, { communityId: community.id, itemId: removed.id });
+    const outsider = await makeUser(db, "Outsider");
+    await add("Modern Elsewhere", outsider.id);
+    await createItem(db, anna.id, { ...dune, title: "Modern Movie", externalId: "movie:7" });
+
+    const find = (name: string) => findRestaurantsByName(db, community.id, name);
+    expect((await find("modern")).map((r) => r.title)).toEqual(["Café Modern", "Modernist Kitchen"]);
+    expect(await find("  CAFÉ MODERN ")).toEqual([{ id: cafe.id, title: "Café Modern", city: "Amsterdam", exact: true }]);
+    expect((await find("Modernist kitchen")).map((r) => [r.id, r.exact])).toEqual([[modernist.id, true]]);
+    expect((await find("odern")).every((r) => !r.exact)).toBe(true);
+    expect(await find("Modern Times")).toEqual([]);
+    expect(await find("   ")).toEqual([]);
+  });
+
+  it("treats % and _ in the name literally", async () => {
+    const { community, anna } = await setup();
+    await createItem(db, anna.id, { category: "restaurant", title: "100% Vegan" });
+    await createItem(db, anna.id, { category: "restaurant", title: "Bar Basso" });
+    const find = (name: string) => findRestaurantsByName(db, community.id, name);
+    expect((await find("100%")).map((r) => r.title)).toEqual(["100% Vegan"]);
+    expect(await find("%")).toHaveLength(1);
+    expect(await find("B_r")).toEqual([]);
   });
 });
 

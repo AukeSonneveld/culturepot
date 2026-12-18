@@ -184,6 +184,38 @@
   padding: 20px;
 }
 
+.similar {
+  margin: 0;
+  font-size: 13px;
+  color: rgba(41, 6, 27, 0.72);
+}
+
+.similar a,
+.duplicate a {
+  color: var(--wine);
+  font-weight: 700;
+}
+
+.duplicate {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--lavender);
+  font-size: 14px;
+}
+
+.duplicate p,
+.duplicate ul {
+  margin: 0;
+}
+
+.duplicate ul {
+  padding-left: 18px;
+}
+
 .restaurantButtons {
   display: flex;
   flex-wrap: wrap;

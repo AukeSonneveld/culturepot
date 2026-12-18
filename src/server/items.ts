@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, isNull, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { type Category, type Item, type Source, comments, communityItems, items, memberships } from "@/db/schema";
 import { logActivity } from "./activity";
@@ -152,6 +152,39 @@ export async function requireItemInCommunity(db: Db, itemId: string, communityId
   const item = await getItemInCommunity(db, itemId, communityId);
   if (!item) throw new NotFoundError("This isn't in this community (anymore)");
   return item;
+}
+
+export type RestaurantMatch = { id: string; title: string; city: string | null; exact: boolean };
+
+/**
+ * Restaurants shown in the community whose name contains `name`, case-insensitive,
+ * exact matches first. Hand-entered restaurants have no external id, so this is
+ * their only duplicate check.
+ */
+export async function findRestaurantsByName(
+  db: Db,
+  communityId: string,
+  name: string,
+  limit = 5,
+): Promise<RestaurantMatch[]> {
+  const query = name.trim();
+  if (!query) return [];
+  const pattern = `%${query.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+  const exact = sql<boolean>`lower(${items.title}) = lower(${query})`;
+  return db
+    .select({ id: items.id, title: items.title, city: items.city, exact })
+    .from(items)
+    .innerJoin(
+      communityItems,
+      and(
+        eq(communityItems.itemId, items.id),
+        eq(communityItems.communityId, communityId),
+        isNull(communityItems.removedAt),
+      ),
+    )
+    .where(and(eq(items.category, "restaurant"), ilike(items.title, pattern)))
+    .orderBy(desc(exact), asc(items.title))
+    .limit(limit);
 }
 
 /** Search results already shown in the community, so the add page can link to them instead. */

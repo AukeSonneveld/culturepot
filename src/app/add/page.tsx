@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { addExternalItemAction, addRestaurantAction } from "@/app/actions";
+import { addExternalItemAction } from "@/app/actions";
 import { ActionForm } from "@/components/ActionForm";
 import { Header } from "@/components/Header";
 import page from "@/components/Page.module.css";
@@ -18,6 +18,7 @@ import {
 } from "@/server/external";
 import { findItemsInCommunityByExternalIds } from "@/server/items";
 import { type Viewer, getViewer } from "@/server/viewer";
+import { RestaurantForm } from "./RestaurantForm";
 import styles from "./add.module.css";
 
 export const metadata: Metadata = { title: "Add to the pot" };
@@ -56,7 +57,13 @@ export default async function AddPage({ searchParams }: PageProps<"/add">) {
         {category && category.id !== "restaurant" && (
           <Search viewer={viewer} category={category} query={query} />
         )}
-        {category?.id === "restaurant" && <RestaurantForm category={category} />}
+        {category?.id === "restaurant" && (
+          <RestaurantForm
+            communityName={viewer.community.name}
+            wantLabel={category.wantLabel}
+            doneLabel={category.doneLabel}
+          />
+        )}
       </main>
     </>
   );
@@ -153,35 +160,5 @@ function ResultRow({ result, existingId, category }: { result: SearchResult; exi
         </ActionForm>
       )}
     </li>
-  );
-}
-
-function RestaurantForm({ category }: { category: CategoryConfig }) {
-  return (
-    <ActionForm action={addRestaurantAction} className={styles.restaurant}>
-      <label className={ui.field}>
-        Name
-        <input className={ui.input} name="title" placeholder="e.g. Café de Klos" required maxLength={200} />
-      </label>
-      <label className={ui.field}>
-        City
-        <input className={ui.input} name="city" placeholder="Amsterdam" maxLength={100} />
-      </label>
-      <label className={ui.field}>
-        Google Maps link (optional)
-        <input className={ui.input} name="mapsUrl" type="url" placeholder="https://maps.app.goo.gl/…" pattern="https?://.+" />
-      </label>
-      <div className={styles.restaurantButtons}>
-        <button type="submit" className={ui.btnPrimary}>
-          Add restaurant
-        </button>
-        <button type="submit" name="status" value="want" className={ui.btnOutline}>
-          Add · {category.wantLabel}
-        </button>
-        <button type="submit" name="status" value="done" className={ui.btnOutline}>
-          Add · {category.doneLabel}
-        </button>
-      </div>
-    </ActionForm>
   );
 }

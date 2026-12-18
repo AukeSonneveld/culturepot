@@ -7,16 +7,16 @@ import { redirect } from "next/navigation";
 import { DEV_LOGIN_PROVIDER, signIn, signOut } from "@/auth";
 import { getDb } from "@/db";
 import type { Category } from "@/db/schema";
-import { type ActionState, userErrorMessage } from "@/lib/action-state";
+import { type ActionState, type RestaurantFormState, userErrorMessage } from "@/lib/action-state";
 import { getCategory } from "@/lib/categories";
 import { isDevLoginEnabled } from "@/lib/dev-login";
 import { addComment, deleteComment, editComment } from "@/server/comments";
 import { InvalidError } from "@/server/errors";
 import { getExternalClient } from "@/server/external";
-import { editRestaurant, removeItemFromCommunity } from "@/server/items";
+import { type RestaurantMatch, editRestaurant, findRestaurantsByName, removeItemFromCommunity } from "@/server/items";
 import { makeAdmin, removeMember } from "@/server/memberships";
 import { addItem, clearRecord, getRecord, setRating, setReaction, setStatus } from "@/server/records";
-import { parseId } from "@/server/rules";
+import { RESTAURANT_MAX_LENGTH, parseId } from "@/server/rules";
 import { type Viewer, getViewer } from "@/server/viewer";
 
 const text = (formData: FormData, key: string) => {
@@ -200,19 +200,50 @@ export async function addExternalItemAction(_state: ActionState, formData: FormD
   return result;
 }
 
-export async function addRestaurantAction(_state: ActionState, formData: FormData): Promise<ActionState> {
+/** Restaurants in the viewer's community with a similar name, for the hint under the name field. */
+export async function similarRestaurants(name: unknown): Promise<RestaurantMatch[]> {
   const viewer = await getViewer();
+  if (typeof name !== "string" || name.trim().length < 2) return [];
+  return findRestaurantsByName(getDb(), viewer.community.id, name.slice(0, RESTAURANT_MAX_LENGTH.title));
+}
+
+/**
+ * Adds a restaurant, unless one with the same name (case-insensitive) is already in
+ * the community: then it returns those, and the form asks to "Add anyway", which
+ * sends the confirmed name back as `confirmTitle`.
+ */
+export async function addRestaurantAction(
+  _state: RestaurantFormState,
+  formData: FormData,
+): Promise<RestaurantFormState> {
+  const viewer = await getViewer();
+  const title = text(formData, "title");
+  const status = statusFrom(formData);
+  const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  if (!sameName(text(formData, "confirmTitle"), title)) {
+    const duplicates = (await findRestaurantsByName(getDb(), viewer.community.id, title)).filter((r) => r.exact);
+    if (duplicates.length > 0) {
+      return {
+        ok: false,
+        error: `“${duplicates[0].title}” is already in ${viewer.community.name}.`,
+        duplicates,
+        title,
+        status: status ?? "",
+      };
+    }
+  }
+
   const added: { itemId?: string } = {};
   const result = await attempt(async () => {
     const { item } = await addItem(getDb(), viewer.user.id, {
       communityId: viewer.community.id,
       item: {
         category: "restaurant",
-        title: text(formData, "title"),
+        title,
         city: text(formData, "city"),
         mapsUrl: text(formData, "mapsUrl"),
       },
-      status: statusFrom(formData),
+      status,
     });
     added.itemId = item.id;
     refresh();

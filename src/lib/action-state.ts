@@ -1,8 +1,14 @@
 import { isExternalError } from "@/server/external/types";
 import { isDomainError } from "@/server/errors";
+import type { RestaurantMatch } from "@/server/items";
 
 /** What a server action used with useActionState returns. */
 export type ActionState = { ok: true } | { ok: false; error: string } | null;
+
+/** The restaurant form's state: a failure may list restaurants with the same name, to confirm first. */
+export type RestaurantFormState =
+  | ActionState
+  | { ok: false; error: string; duplicates: RestaurantMatch[]; title: string; status: string };
 
 /**
  * A user-facing message for errors the UI expects (domain rules, external
