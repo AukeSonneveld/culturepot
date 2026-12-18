@@ -1,0 +1,175 @@
+.main {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 32px 24px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px;
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 40px;
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+}
+
+.sub {
+  margin: 0;
+  font-size: 14px;
+  color: rgba(41, 6, 27, 0.72);
+}
+
+.meActions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.counts {
+  flex: 1 1 200px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 28px;
+  margin: 0;
+}
+
+.counts div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.counts dd {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.counts dt {
+  font-size: 13px;
+  color: rgba(41, 6, 27, 0.72);
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid rgba(41, 6, 27, 0.12);
+}
+
+.tabs {
+  display: flex;
+  gap: 24px;
+}
+
+.tabs a {
+  font-size: 16px;
+  font-weight: 700;
+  padding: 12px 0;
+  margin-bottom: -1px;
+  border-bottom: 3px solid transparent;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.tabs a[aria-current="page"] {
+  color: var(--wine);
+  border-bottom-color: var(--orange);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-bottom: 8px;
+}
+
+.filters a {
+  font-size: 13px;
+  font-weight: 500;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(41, 6, 27, 0.2);
+  background: var(--card);
+  color: var(--wine);
+  text-decoration: none;
+}
+
+.filters a[aria-current="page"] {
+  font-weight: 700;
+  border-color: var(--wine);
+  background: var(--wine);
+  color: var(--cream);
+}
+
+.grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 24px 20px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--wine);
+  text-decoration: none;
+}
+
+.cardTitle {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.cardMeta {
+  font-size: 13px;
+  color: rgba(41, 6, 27, 0.72);
+}
+
+.empty {
+  margin: 0;
+  font-size: 15px;
+  color: rgba(41, 6, 27, 0.72);
+}
+
+@media (max-width: 640px) {
+  .main {
+    padding: 20px 16px 48px;
+  }
+
+  .name {
+    font-size: 32px;
+  }
+
+  .counts {
+    justify-content: flex-start;
+    gap: 20px;
+  }
+
+  .grid {
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 18px 14px;
+  }
+}
