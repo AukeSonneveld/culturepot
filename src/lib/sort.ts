@@ -10,7 +10,7 @@ export const TOP_PERIODS: readonly { id: TopPeriod; label: string }[] = [
 ];
 
 /** Top without a period in the URL. */
-export const DEFAULT_TOP_PERIOD: TopPeriod = "month";
+export const DEFAULT_TOP_PERIOD: TopPeriod = "year";
 
 type SearchParamValue = string | string[] | undefined;
 

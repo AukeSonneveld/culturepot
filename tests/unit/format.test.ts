@@ -98,6 +98,8 @@ describe("sort in the URL", () => {
     expect(parseSort({ sort: "best" })).toEqual({ sort: "best" });
     expect(parseSort({ sort: "top", period: "year" })).toEqual({ sort: "top", period: "year" });
     expect(parseSort({ sort: "top", period: "decade" })).toEqual({ sort: "top", period: DEFAULT_TOP_PERIOD });
+    expect(parseSort({ sort: "top" })).toEqual({ sort: "top", period: "year" });
+    expect(DEFAULT_TOP_PERIOD).toBe("year");
     expect(parseSort({ sort: ["new", "best"] })).toEqual({ sort: "new" });
   });
 

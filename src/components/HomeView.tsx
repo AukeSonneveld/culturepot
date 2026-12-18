@@ -4,7 +4,7 @@ import { getDb } from "@/db";
 import type { Category } from "@/db/schema";
 import { type CategoryConfig, getCategory } from "@/lib/categories";
 import { formatAverage, pluralize, recordLabel } from "@/lib/format";
-import { HOME_PAGE_SIZE, TOP_PERIODS, parsePage, parseSort, sortHref, topPeriodLabel } from "@/lib/sort";
+import { DEFAULT_TOP_PERIOD, HOME_PAGE_SIZE, TOP_PERIODS, parsePage, parseSort, sortHref, topPeriodLabel } from "@/lib/sort";
 import { type RankedItem, type Sort, getCommunityStats, getProfileLists, rankItems } from "@/server/ranking";
 import { type Viewer } from "@/server/viewer";
 import { ActionForm } from "./ActionForm";
@@ -128,7 +128,7 @@ function SortTabs({ basePath, sort }: { basePath: string; sort: Sort }) {
       {tab("New", { sort: "new" })}
       <details key={sortHref(basePath, sort)} className={`${ui.disclosure} ${styles.topMenu}`}>
         <summary className={styles.tab} aria-current={sort.sort === "top" ? "page" : undefined}>
-          {sort.sort === "top" ? `Top: ${topPeriodLabel(sort.period)}` : "Top"} ▾
+          Top: {topPeriodLabel(sort.sort === "top" ? sort.period : DEFAULT_TOP_PERIOD)} ▾
         </summary>
         <ul className={styles.menu}>
           {TOP_PERIODS.map((p) => (
