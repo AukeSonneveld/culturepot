@@ -1,16 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import type { Db } from "@/db";
-import {
-  type ActivityType,
-  type ItemRecord,
-  type Reaction,
-  type RecordStatus,
-  items,
-  records,
-} from "@/db/schema";
+import { type ActivityType, type ItemRecord, type Reaction, type RecordStatus, records } from "@/db/schema";
 import { logActivity } from "./activity";
-import { NotFoundError } from "./errors";
-import { ensureCommunityItems } from "./items";
+import { ensureCommunityItems, requireItemInCommunity } from "./items";
+import { requireMember } from "./memberships";
 import { type RecordChange, type RecordState, applyRecordChange, isSameRecord } from "./rules";
 
 export async function getRecord(db: Db, userId: string, itemId: string): Promise<ItemRecord | null> {
@@ -24,16 +17,24 @@ export async function getRecord(db: Db, userId: string, itemId: string): Promise
 const snapshot = (r: RecordState | null) =>
   r && { status: r.status, reaction: r.reaction, rating: r.rating };
 
+/** Where a record is changed from: the actor must be an active member, and the item shown there. */
+export type RecordTarget = { communityId: string; itemId: string };
+
+async function requireRecordTarget(db: Db, actorId: string, target: RecordTarget) {
+  await requireMember(db, actorId, target.communityId);
+  await requireItemInCommunity(db, target.itemId, target.communityId);
+}
+
 async function changeRecord(
   db: Db,
   actorId: string,
-  itemId: string,
+  target: RecordTarget,
   change: RecordChange,
   type: ActivityType,
 ): Promise<ItemRecord | null> {
+  const { itemId } = target;
   return db.transaction(async (tx) => {
-    const [item] = await tx.select({ id: items.id }).from(items).where(eq(items.id, itemId));
-    if (!item) throw new NotFoundError("Item not found");
+    await requireRecordTarget(tx, actorId, target);
 
     const lockRecord = async () => {
       const [row] = await tx
@@ -102,38 +103,33 @@ async function logChange(
 export function setStatus(
   db: Db,
   actorId: string,
-  input: { itemId: string; status: RecordStatus },
+  input: RecordTarget & { status: RecordStatus },
 ): Promise<ItemRecord | null> {
-  return changeRecord(db, actorId, input.itemId, { kind: "status", status: input.status }, "record_status");
+  return changeRecord(db, actorId, input, { kind: "status", status: input.status }, "record_status");
 }
 
 /** Like / dislike / null to clear. A reaction implies status done. */
 export function setReaction(
   db: Db,
   actorId: string,
-  input: { itemId: string; reaction: Reaction | null },
+  input: RecordTarget & { reaction: Reaction | null },
 ): Promise<ItemRecord | null> {
-  return changeRecord(
-    db,
-    actorId,
-    input.itemId,
-    { kind: "reaction", reaction: input.reaction },
-    "record_reaction",
-  );
+  return changeRecord(db, actorId, input, { kind: "reaction", reaction: input.reaction }, "record_reaction");
 }
 
 /** Rating 1–10 (half stars) or null to clear. A rating implies status done. */
 export function setRating(
   db: Db,
   actorId: string,
-  input: { itemId: string; rating: number | null },
+  input: RecordTarget & { rating: number | null },
 ): Promise<ItemRecord | null> {
-  return changeRecord(db, actorId, input.itemId, { kind: "rating", rating: input.rating }, "record_rating");
+  return changeRecord(db, actorId, input, { kind: "rating", rating: input.rating }, "record_rating");
 }
 
 /** Deletes the actor's record of the item; no-op if there is none. */
-export async function clearRecord(db: Db, actorId: string, input: { itemId: string }): Promise<void> {
+export async function clearRecord(db: Db, actorId: string, input: RecordTarget): Promise<void> {
   await db.transaction(async (tx) => {
+    await requireRecordTarget(tx, actorId, input);
     const [deleted] = await tx
       .delete(records)
       .where(and(eq(records.userId, actorId), eq(records.itemId, input.itemId)))

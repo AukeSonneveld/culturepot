@@ -3,6 +3,7 @@ import { afterAll, beforeEach, describe, inject } from "vitest";
 import { createDb, type Database } from "@/db";
 import {
   type Category,
+  type Reaction,
   type Role,
   activityLog,
   communities,
@@ -74,6 +75,17 @@ export async function makeItem(db: Database, creatorId: string, title: string, c
           title,
         });
   return item;
+}
+
+/**
+ * Sets a reaction directly, skipping the domain rules: for ranking tests, and for
+ * people outside the community (whose records come from another community).
+ */
+export async function putReaction(db: Database, userId: string, itemId: string, reaction: Reaction, reactedAt: Date) {
+  await db
+    .insert(records)
+    .values({ userId, itemId, status: "done", reaction, reactedAt })
+    .onConflictDoUpdate({ target: [records.userId, records.itemId], set: { status: "done", reaction, reactedAt } });
 }
 
 /** Backdates a record's reaction / rating timestamps for ranking tests. */

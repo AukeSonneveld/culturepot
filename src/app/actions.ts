@@ -1,6 +1,7 @@
 "use server";
 // Every action re-checks the viewer (session + active membership) and leaves
-// permissions to the domain layer; nothing from the client is trusted.
+// permissions and community scoping to the domain layer; nothing from the client
+// is trusted.
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { DEV_LOGIN_PROVIDER, signIn, signOut } from "@/auth";
@@ -10,9 +11,9 @@ import { type ActionState, userErrorMessage } from "@/lib/action-state";
 import { getCategory } from "@/lib/categories";
 import { isDevLoginEnabled } from "@/lib/dev-login";
 import { addComment, deleteComment, editComment } from "@/server/comments";
-import { InvalidError, NotFoundError } from "@/server/errors";
+import { InvalidError } from "@/server/errors";
 import { getExternalClient } from "@/server/external";
-import { createItem, editRestaurant, getItemInCommunity, removeItemFromCommunity } from "@/server/items";
+import { createItem, editRestaurant, removeItemFromCommunity } from "@/server/items";
 import { makeAdmin, removeMember } from "@/server/memberships";
 import { clearRecord, getRecord, setRating, setReaction, setStatus } from "@/server/records";
 import { type Viewer, getViewer } from "@/server/viewer";
@@ -38,12 +39,11 @@ function refresh() {
   revalidatePath("/", "layout");
 }
 
-/** The item, if it shows in the viewer's community. */
-async function requireItem(viewer: Viewer, itemId: string) {
-  const item = itemId ? await getItemInCommunity(getDb(), itemId, viewer.community.id) : null;
-  if (!item) throw new NotFoundError(`This isn't in ${viewer.community.name} (anymore).`);
-  return item;
-}
+/** The item a form is about, in the viewer's community. */
+const recordTarget = (viewer: Viewer, formData: FormData) => ({
+  communityId: viewer.community.id,
+  itemId: text(formData, "itemId"),
+});
 
 // ---------------------------------------------------------------------------
 // Sign in / out
@@ -69,9 +69,9 @@ export async function quickWant(_state: ActionState, formData: FormData): Promis
   const viewer = await getViewer();
   return attempt(async () => {
     const db = getDb();
-    const item = await requireItem(viewer, text(formData, "itemId"));
-    if (!(await getRecord(db, viewer.user.id, item.id))) {
-      await setStatus(db, viewer.user.id, { itemId: item.id, status: "want" });
+    const target = recordTarget(viewer, formData);
+    if (!(await getRecord(db, viewer.user.id, target.itemId))) {
+      await setStatus(db, viewer.user.id, { ...target, status: "want" });
     }
     refresh();
   });
@@ -85,20 +85,20 @@ export async function changeRecord(_state: ActionState, formData: FormData): Pro
   const viewer = await getViewer();
   return attempt(async () => {
     const db = getDb();
-    const item = await requireItem(viewer, text(formData, "itemId"));
+    const target = recordTarget(viewer, formData);
     const actor = viewer.user.id;
     const op = text(formData, "op");
-    const current = await getRecord(db, actor, item.id);
+    const current = await getRecord(db, actor, target.itemId);
 
     if (op === "want" || op === "done") {
-      await setStatus(db, actor, { itemId: item.id, status: op });
+      await setStatus(db, actor, { ...target, status: op });
     } else if (op === "like" || op === "dislike") {
-      await setReaction(db, actor, { itemId: item.id, reaction: current?.reaction === op ? null : op });
+      await setReaction(db, actor, { ...target, reaction: current?.reaction === op ? null : op });
     } else if (op.startsWith("rate:")) {
       const rating = Number(op.slice("rate:".length));
-      await setRating(db, actor, { itemId: item.id, rating: current?.rating === rating ? null : rating });
+      await setRating(db, actor, { ...target, rating: current?.rating === rating ? null : rating });
     } else if (op === "clear") {
-      await clearRecord(db, actor, { itemId: item.id });
+      await clearRecord(db, actor, target);
     } else {
       throw new InvalidError("Unknown change");
     }
@@ -148,9 +148,8 @@ export async function removeItemAction(_state: ActionState, formData: FormData):
   const viewer = await getViewer();
   const removed: { category?: Category } = {};
   const result = await attempt(async () => {
-    const item = await requireItem(viewer, text(formData, "itemId"));
-    await removeItemFromCommunity(getDb(), viewer.user.id, { communityId: viewer.community.id, itemId: item.id });
-    removed.category = item.category;
+    const { category } = await removeItemFromCommunity(getDb(), viewer.user.id, recordTarget(viewer, formData));
+    removed.category = category;
     refresh();
   });
   if (removed.category) redirect(`/${getCategory(removed.category).slug}`);
@@ -160,8 +159,7 @@ export async function removeItemAction(_state: ActionState, formData: FormData):
 export async function editRestaurantAction(_state: ActionState, formData: FormData): Promise<ActionState> {
   const viewer = await getViewer();
   return attempt(async () => {
-    const item = await requireItem(viewer, text(formData, "itemId"));
-    await editRestaurant(getDb(), viewer.user.id, item.id, {
+    await editRestaurant(getDb(), viewer.user.id, recordTarget(viewer, formData), {
       title: text(formData, "title"),
       city: text(formData, "city"),
       mapsUrl: text(formData, "mapsUrl"),
@@ -189,7 +187,7 @@ export async function addExternalItemAction(_state: ActionState, formData: FormD
     const db = getDb();
     const { item } = await createItem(db, viewer.user.id, details);
     const status = statusFrom(formData);
-    if (status) await setStatus(db, viewer.user.id, { itemId: item.id, status });
+    if (status) await setStatus(db, viewer.user.id, { communityId: viewer.community.id, itemId: item.id, status });
     added.itemId = item.id;
     refresh();
   });
@@ -209,7 +207,7 @@ export async function addRestaurantAction(_state: ActionState, formData: FormDat
       mapsUrl: text(formData, "mapsUrl"),
     });
     const status = statusFrom(formData);
-    if (status) await setStatus(db, viewer.user.id, { itemId: item.id, status });
+    if (status) await setStatus(db, viewer.user.id, { communityId: viewer.community.id, itemId: item.id, status });
     added.itemId = item.id;
     refresh();
   });

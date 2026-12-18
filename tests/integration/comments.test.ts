@@ -81,9 +81,9 @@ describeDb("comments", () => {
   });
 
   it("lists threads with [deleted] placeholders and the author's record", async () => {
-    const { anna, ben, item, on } = await setup();
-    await setReaction(db, anna.id, { itemId: item.id, reaction: "like" });
-    await setRating(db, anna.id, { itemId: item.id, rating: 9 });
+    const { anna, ben, on } = await setup();
+    await setReaction(db, anna.id, { ...on, reaction: "like" });
+    await setRating(db, anna.id, { ...on, rating: 9 });
 
     const first = await addComment(db, anna.id, { ...on, body: "First" });
     await addComment(db, ben.id, { ...on, body: "Reply to first", parentId: first.id });

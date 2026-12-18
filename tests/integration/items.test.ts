@@ -83,25 +83,47 @@ describeDb("createItem", () => {
 
 describeDb("editRestaurant", () => {
   it("lets the creator and admins edit, not other members", async () => {
-    const { admin, anna, ben } = await setup();
+    const { community, admin, anna, ben } = await setup();
     const { item } = await createItem(db, anna.id, {
       category: "restaurant",
       title: "Café Modern",
       city: "Amsterdam",
     });
+    const on = { communityId: community.id, itemId: item.id };
 
-    const edited = await editRestaurant(db, anna.id, item.id, {
+    const edited = await editRestaurant(db, anna.id, on, {
       city: "Amsterdam-Noord",
       mapsUrl: "https://maps.google.com/?q=cafe+modern",
     });
     expect(edited).toMatchObject({ title: "Café Modern", city: "Amsterdam-Noord" });
-    await expect(editRestaurant(db, ben.id, item.id, { title: "Mine now" })).rejects.toThrow(ForbiddenError);
-    expect(await editRestaurant(db, admin.id, item.id, { title: "Modern" })).toMatchObject({ title: "Modern" });
-    await expect(editRestaurant(db, anna.id, item.id, { mapsUrl: "not a url" })).rejects.toThrow(InvalidError);
+    await expect(editRestaurant(db, ben.id, on, { title: "Mine now" })).rejects.toThrow(ForbiddenError);
+    expect(await editRestaurant(db, admin.id, on, { title: "Modern" })).toMatchObject({ title: "Modern" });
+    await expect(editRestaurant(db, anna.id, on, { mapsUrl: "not a url" })).rejects.toThrow(InvalidError);
 
     const { item: movie } = await createItem(db, anna.id, dune);
-    await expect(editRestaurant(db, anna.id, movie.id, { title: "x" })).rejects.toThrow(InvalidError);
+    await expect(
+      editRestaurant(db, anna.id, { communityId: community.id, itemId: movie.id }, { title: "x" }),
+    ).rejects.toThrow(InvalidError);
     expect((await activityTypes(db)).filter((t) => t === "restaurant_edited")).toHaveLength(2);
+  });
+
+  it("only edits a restaurant shown in the actor's community, as an active member", async () => {
+    const { community, admin, anna } = await setup();
+    const { item } = await createItem(db, anna.id, { category: "restaurant", title: "Café Modern" });
+    const on = { communityId: community.id, itemId: item.id };
+
+    // An admin of another community where the restaurant isn't shown.
+    const other = await makeCommunity(db, "other");
+    const otherAdmin = await makeUser(db, "Other admin");
+    await addMember(db, other.id, otherAdmin.id, "admin");
+    await expect(
+      editRestaurant(db, otherAdmin.id, { communityId: other.id, itemId: item.id }, { title: "x" }),
+    ).rejects.toThrow(NotFoundError);
+    await expect(editRestaurant(db, otherAdmin.id, on, { title: "x" })).rejects.toThrow(NotMemberError);
+
+    await removeItemFromCommunity(db, admin.id, on);
+    await expect(editRestaurant(db, anna.id, on, { title: "x" })).rejects.toThrow(NotFoundError);
+    await expect(editRestaurant(db, admin.id, on, { title: "x" })).rejects.toThrow(NotFoundError);
   });
 });
 
@@ -109,7 +131,7 @@ describeDb("removeItemFromCommunity", () => {
   it("is admin only, keeps records and soft-deletes the community's comments", async () => {
     const { community, admin, anna, ben } = await setup();
     const { item } = await createItem(db, anna.id, dune);
-    await setRating(db, ben.id, { itemId: item.id, rating: 8 });
+    await setRating(db, ben.id, { communityId: community.id, itemId: item.id, rating: 8 });
     await addComment(db, ben.id, { communityId: community.id, itemId: item.id, body: "Loved it" });
 
     await expect(

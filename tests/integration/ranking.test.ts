@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import type { Reaction } from "@/db/schema";
+import { type Reaction, records } from "@/db/schema";
 import { addComment, deleteComment } from "@/server/comments";
 import { removeItemFromCommunity } from "@/server/items";
 import {
@@ -18,8 +18,8 @@ import {
   makeItem,
   makeUser,
   markRemoved,
+  putReaction,
   setFirstSeen,
-  setRecordTimes,
   setupTestDb,
 } from "./helpers";
 
@@ -36,10 +36,8 @@ async function setup(memberCount = 5) {
   return { community, members };
 }
 
-async function react(userId: string, itemId: string, reaction: Reaction, at: Date) {
-  await setReaction(db, userId, { itemId, reaction });
-  await setRecordTimes(db, userId, itemId, { reactedAt: at });
-}
+const react = (userId: string, itemId: string, reaction: Reaction, at: Date) =>
+  putReaction(db, userId, itemId, reaction, at);
 
 const titles = (rows: { title: string }[]) => rows.map((r) => r.title);
 
@@ -102,12 +100,12 @@ describeDb("rankItems", () => {
     const item = await makeItem(db, m0.id, "Counted");
     const other = await makeItem(db, m0.id, "Other");
     await react(m0.id, item.id, "like", hoursAgo(now, 1));
-    await setRating(db, m1.id, { itemId: item.id, rating: 6 });
+    await setRating(db, m1.id, { communityId: community.id, itemId: item.id, rating: 6 });
     await react(outsider.id, other.id, "like", hoursAgo(now, 1));
     await react(outsider.id, other.id, "like", hoursAgo(now, 1));
-    await setStatus(db, outsider.id, { itemId: item.id, status: "want" });
+    await db.insert(records).values({ userId: outsider.id, itemId: item.id, status: "want" });
     await react(leaver.id, other.id, "like", hoursAgo(now, 1));
-    await setRating(db, leaver.id, { itemId: item.id, rating: 1 });
+    await setRating(db, leaver.id, { communityId: community.id, itemId: item.id, rating: 1 });
     await markRemoved(db, community.id, leaver.id);
 
     const rows = await rankItems(db, {
@@ -129,7 +127,7 @@ describeDb("rankItems", () => {
     const rate = async (title: string, ratings: number[]) => {
       const item = await makeItem(db, members[0].id, title);
       for (const [i, rating] of ratings.entries()) {
-        await setRating(db, members[i].id, { itemId: item.id, rating });
+        await setRating(db, members[i].id, { communityId: community.id, itemId: item.id, rating });
       }
     };
     await rate("Two ratings", [10, 10]);
@@ -198,8 +196,8 @@ describeDb("rankItems", () => {
     const movie = await makeItem(db, m0.id, "Movie");
     const book = await makeItem(db, m0.id, "Book", "book");
     const gone = await makeItem(db, m0.id, "Gone");
-    await setStatus(db, m1.id, { itemId: movie.id, status: "want" });
-    await setRating(db, m0.id, { itemId: movie.id, rating: 8 });
+    await setStatus(db, m1.id, { communityId: community.id, itemId: movie.id, status: "want" });
+    await setRating(db, m0.id, { communityId: community.id, itemId: movie.id, rating: 8 });
     await addComment(db, m1.id, { communityId: community.id, itemId: movie.id, body: "Great" });
     const deleted = await addComment(db, m1.id, { communityId: community.id, itemId: movie.id, body: "x" });
     await deleteComment(db, m1.id, { commentId: deleted.id });
@@ -250,13 +248,13 @@ describeDb("item, profile and community stats", () => {
     const [m0, m1, m2, m3] = members;
     const outsider = await makeUser(db, "Outsider");
     const item = await makeItem(db, m0.id, "Item");
-    await setReaction(db, m0.id, { itemId: item.id, reaction: "like" });
-    await setRating(db, m0.id, { itemId: item.id, rating: 9 });
-    await setReaction(db, m1.id, { itemId: item.id, reaction: "dislike" });
-    await setRating(db, m1.id, { itemId: item.id, rating: 4 });
-    await setStatus(db, m2.id, { itemId: item.id, status: "want" });
-    await setStatus(db, m3.id, { itemId: item.id, status: "done" });
-    await setReaction(db, outsider.id, { itemId: item.id, reaction: "like" });
+    await setReaction(db, m0.id, { communityId: community.id, itemId: item.id, reaction: "like" });
+    await setRating(db, m0.id, { communityId: community.id, itemId: item.id, rating: 9 });
+    await setReaction(db, m1.id, { communityId: community.id, itemId: item.id, reaction: "dislike" });
+    await setRating(db, m1.id, { communityId: community.id, itemId: item.id, rating: 4 });
+    await setStatus(db, m2.id, { communityId: community.id, itemId: item.id, status: "want" });
+    await setStatus(db, m3.id, { communityId: community.id, itemId: item.id, status: "done" });
+    await putReaction(db, outsider.id, item.id, "like", new Date());
 
     const stats = await getItemCommunityStats(db, {
       itemId: item.id,
@@ -281,9 +279,9 @@ describeDb("item, profile and community stats", () => {
     const watched = await makeItem(db, m0.id, "Watched");
     const wanted = await makeItem(db, m0.id, "Wanted", "book");
     const removed = await makeItem(db, m0.id, "Removed");
-    await setRating(db, m0.id, { itemId: watched.id, rating: 10 });
-    await setStatus(db, m0.id, { itemId: wanted.id, status: "want" });
-    await setStatus(db, m0.id, { itemId: removed.id, status: "done" });
+    await setRating(db, m0.id, { communityId: community.id, itemId: watched.id, rating: 10 });
+    await setStatus(db, m0.id, { communityId: community.id, itemId: wanted.id, status: "want" });
+    await setStatus(db, m0.id, { communityId: community.id, itemId: removed.id, status: "done" });
     await removeItemFromCommunity(db, m0.id, { communityId: community.id, itemId: removed.id });
 
     const lists = await getProfileLists(db, { userId: m0.id, communityId: community.id });
@@ -295,13 +293,13 @@ describeDb("item, profile and community stats", () => {
 
   it("counts active members, shown items and their ratings", async () => {
     const { community, members } = await setup(3);
-    await markRemoved(db, community.id, members[2].id);
     const a = await makeItem(db, members[0].id, "A");
     const b = await makeItem(db, members[0].id, "B");
-    await setRating(db, members[0].id, { itemId: a.id, rating: 5 });
-    await setRating(db, members[1].id, { itemId: a.id, rating: 5 });
-    await setRating(db, members[2].id, { itemId: a.id, rating: 5 });
-    await setRating(db, members[0].id, { itemId: b.id, rating: 5 });
+    await setRating(db, members[0].id, { communityId: community.id, itemId: a.id, rating: 5 });
+    await setRating(db, members[1].id, { communityId: community.id, itemId: a.id, rating: 5 });
+    await setRating(db, members[2].id, { communityId: community.id, itemId: a.id, rating: 5 });
+    await setRating(db, members[0].id, { communityId: community.id, itemId: b.id, rating: 5 });
+    await markRemoved(db, community.id, members[2].id);
     await removeItemFromCommunity(db, members[0].id, { communityId: community.id, itemId: b.id });
 
     expect(await getCommunityStats(db, community.id)).toEqual({

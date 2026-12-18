@@ -1,9 +1,9 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { type Item, type Source, comments, communityItems, items, memberships } from "@/db/schema";
+import { type Category, type Item, type Source, comments, communityItems, items, memberships } from "@/db/schema";
 import { logActivity } from "./activity";
 import { NotFoundError } from "./errors";
-import { requireAdmin } from "./memberships";
+import { requireAdmin, requireMember } from "./memberships";
 import {
   assertCanEditRestaurant,
   normalizeRestaurantInput,
@@ -148,6 +148,13 @@ export async function getItemInCommunity(
   return row ? { ...row.item, firstSeenAt: row.firstSeenAt, addedBy: row.addedBy } : null;
 }
 
+/** The item shown in the community, or NotFoundError if it is absent or removed there. */
+export async function requireItemInCommunity(db: Db, itemId: string, communityId: string) {
+  const item = await getItemInCommunity(db, itemId, communityId);
+  if (!item) throw new NotFoundError("This isn't in this community (anymore)");
+  return item;
+}
+
 /** Existing items for search results, so the add page can link to them instead. */
 export async function findItemsByExternalIds(
   db: Db,
@@ -161,26 +168,6 @@ export async function findItemsByExternalIds(
     .where(and(eq(items.source, source), inArray(items.externalId, externalIds)));
 }
 
-/** Whether the user is an active admin of a community the item is shown in. */
-async function isAdminWhereItemShows(db: Db, userId: string, itemId: string): Promise<boolean> {
-  const rows = await db
-    .select({ communityId: memberships.communityId })
-    .from(memberships)
-    .innerJoin(
-      communityItems,
-      and(
-        eq(communityItems.communityId, memberships.communityId),
-        eq(communityItems.itemId, itemId),
-        isNull(communityItems.removedAt),
-      ),
-    )
-    .where(
-      and(eq(memberships.userId, userId), eq(memberships.role, "admin"), isNull(memberships.removedAt)),
-    )
-    .limit(1);
-  return rows.length > 0;
-}
-
 export type RestaurantPatch = {
   title?: string;
   city?: string | null;
@@ -188,18 +175,22 @@ export type RestaurantPatch = {
   description?: string | null;
 };
 
-/** Whoever added the restaurant, or an admin of a community it shows in, may edit it. */
+/**
+ * Whoever added the restaurant, or an admin of the community, may edit it. The
+ * actor must be an active member and the restaurant shown in that community.
+ */
 export async function editRestaurant(
   db: Db,
   actorId: string,
-  itemId: string,
+  target: { communityId: string; itemId: string },
   patch: RestaurantPatch,
 ): Promise<Item> {
+  const { itemId } = target;
   return db.transaction(async (tx) => {
+    const membership = await requireMember(tx, actorId, target.communityId);
+    await requireItemInCommunity(tx, itemId, target.communityId);
     const [item] = await tx.select().from(items).where(eq(items.id, itemId)).for("update");
-    if (!item) throw new NotFoundError("Item not found");
-    const isAdmin = item.createdBy === actorId ? false : await isAdminWhereItemShows(tx, actorId, itemId);
-    assertCanEditRestaurant(actorId, item, isAdmin);
+    assertCanEditRestaurant(actorId, item, membership.role === "admin");
 
     const next = {
       ...normalizeRestaurantInput({
@@ -231,8 +222,8 @@ export async function removeItemFromCommunity(
   db: Db,
   actorId: string,
   input: { communityId: string; itemId: string },
-): Promise<void> {
-  await db.transaction(async (tx) => {
+): Promise<{ category: Category }> {
+  return db.transaction(async (tx) => {
     await requireAdmin(tx, actorId, input.communityId);
     const removed = await tx
       .update(communityItems)
@@ -265,5 +256,7 @@ export async function removeItemFromCommunity(
       itemId: input.itemId,
       data: { commentsDeleted: deletedComments.length },
     });
+    const [{ category }] = await tx.select({ category: items.category }).from(items).where(eq(items.id, input.itemId));
+    return { category };
   });
 }
