@@ -1,0 +1,266 @@
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import type { Db } from "@/db";
+import { type Item, type Source, comments, communityItems, items, memberships } from "@/db/schema";
+import { logActivity } from "./activity";
+import { NotFoundError } from "./errors";
+import { requireAdmin } from "./memberships";
+import {
+  assertCanEditRestaurant,
+  normalizeRestaurantInput,
+  validateExternalItem,
+} from "./rules";
+
+export type ExternalItemInput = {
+  category: "movie" | "series" | "book";
+  source: "tmdb" | "openlibrary";
+  /** TMDB: "movie:693134" / "tv:1396" (see tmdbExternalId). Open Library: work key, e.g. "OL45804W". */
+  externalId: string;
+  title: string;
+  year?: number | null;
+  creator?: string | null;
+  posterUrl?: string | null;
+  description?: string | null;
+};
+
+export type RestaurantItemInput = {
+  category: "restaurant";
+  title: string;
+  city?: string | null;
+  mapsUrl?: string | null;
+  description?: string | null;
+};
+
+export type CreateItemInput = ExternalItemInput | RestaurantItemInput;
+
+/**
+ * Makes sure the item shows in every community the user is an active member of:
+ * inserts missing community_items rows and brings back removed ones (with a new
+ * first_seen_at). Returns the communities where the item (re)appeared.
+ */
+export async function ensureCommunityItems(db: Db, userId: string, itemId: string): Promise<string[]> {
+  const rows = await db.execute<{ community_id: string }>(sql`
+    insert into ${communityItems} (community_id, item_id, added_by)
+    select ${memberships.communityId}, ${itemId}, ${userId}
+    from ${memberships}
+    where ${memberships.userId} = ${userId} and ${memberships.removedAt} is null
+    on conflict (community_id, item_id) do update
+      set removed_at = null, first_seen_at = now(), added_by = excluded.added_by
+      where ${communityItems.removedAt} is not null
+    returning community_id
+  `);
+  return rows.map((r) => r.community_id);
+}
+
+/**
+ * Adds an item to the shared catalog and to the actor's communities. If an item
+ * with the same source and external id exists, returns that one instead
+ * (created: false) and still makes sure it shows in the actor's communities.
+ */
+export async function createItem(
+  db: Db,
+  actorId: string,
+  input: CreateItemInput,
+): Promise<{ item: Item; created: boolean }> {
+  const values =
+    input.category === "restaurant"
+      ? {
+          category: input.category,
+          source: "manual" as const,
+          externalId: null,
+          ...normalizeRestaurantInput(input),
+          description: input.description?.trim() || null,
+          createdBy: actorId,
+        }
+      : (validateExternalItem(input),
+        {
+          category: input.category,
+          source: input.source,
+          externalId: input.externalId,
+          title: input.title.trim(),
+          year: input.year ?? null,
+          creator: input.creator ?? null,
+          posterUrl: input.posterUrl ?? null,
+          description: input.description ?? null,
+          createdBy: actorId,
+        });
+
+  return db.transaction(async (tx) => {
+    const [inserted] = await tx
+      .insert(items)
+      .values(values)
+      .onConflictDoNothing({ target: [items.source, items.externalId] })
+      .returning();
+    const item =
+      inserted ??
+      (
+        await tx
+          .select()
+          .from(items)
+          .where(and(eq(items.source, values.source), eq(items.externalId, values.externalId!)))
+      )[0];
+    const created = Boolean(inserted);
+
+    const appearedIn = await ensureCommunityItems(tx, actorId, item.id);
+    const data = { created, category: item.category, title: item.title };
+    if (appearedIn.length > 0) {
+      await logActivity(
+        tx,
+        appearedIn.map((communityId) => ({
+          actorId,
+          type: "item_added" as const,
+          communityId,
+          itemId: item.id,
+          data,
+        })),
+      );
+    } else if (created) {
+      await logActivity(tx, { actorId, type: "item_added", itemId: item.id, data });
+    }
+    return { item, created };
+  });
+}
+
+export async function getItem(db: Db, itemId: string): Promise<Item | null> {
+  const [item] = await db.select().from(items).where(eq(items.id, itemId));
+  return item ?? null;
+}
+
+/** The item if it is shown in the community (present and not removed), else null. */
+export async function getItemInCommunity(
+  db: Db,
+  itemId: string,
+  communityId: string,
+): Promise<(Item & { firstSeenAt: Date }) | null> {
+  const [row] = await db
+    .select({ item: items, firstSeenAt: communityItems.firstSeenAt })
+    .from(communityItems)
+    .innerJoin(items, eq(items.id, communityItems.itemId))
+    .where(
+      and(
+        eq(communityItems.itemId, itemId),
+        eq(communityItems.communityId, communityId),
+        isNull(communityItems.removedAt),
+      ),
+    );
+  return row ? { ...row.item, firstSeenAt: row.firstSeenAt } : null;
+}
+
+/** Existing items for search results, so the add page can link to them instead. */
+export async function findItemsByExternalIds(
+  db: Db,
+  source: Source,
+  externalIds: string[],
+): Promise<Item[]> {
+  if (externalIds.length === 0) return [];
+  return db
+    .select()
+    .from(items)
+    .where(and(eq(items.source, source), inArray(items.externalId, externalIds)));
+}
+
+/** Whether the user is an active admin of a community the item is shown in. */
+async function isAdminWhereItemShows(db: Db, userId: string, itemId: string): Promise<boolean> {
+  const rows = await db
+    .select({ communityId: memberships.communityId })
+    .from(memberships)
+    .innerJoin(
+      communityItems,
+      and(
+        eq(communityItems.communityId, memberships.communityId),
+        eq(communityItems.itemId, itemId),
+        isNull(communityItems.removedAt),
+      ),
+    )
+    .where(
+      and(eq(memberships.userId, userId), eq(memberships.role, "admin"), isNull(memberships.removedAt)),
+    )
+    .limit(1);
+  return rows.length > 0;
+}
+
+export type RestaurantPatch = {
+  title?: string;
+  city?: string | null;
+  mapsUrl?: string | null;
+  description?: string | null;
+};
+
+/** Whoever added the restaurant, or an admin of a community it shows in, may edit it. */
+export async function editRestaurant(
+  db: Db,
+  actorId: string,
+  itemId: string,
+  patch: RestaurantPatch,
+): Promise<Item> {
+  return db.transaction(async (tx) => {
+    const [item] = await tx.select().from(items).where(eq(items.id, itemId)).for("update");
+    if (!item) throw new NotFoundError("Item not found");
+    const isAdmin = item.createdBy === actorId ? false : await isAdminWhereItemShows(tx, actorId, itemId);
+    assertCanEditRestaurant(actorId, item, isAdmin);
+
+    const next = {
+      ...normalizeRestaurantInput({
+        title: patch.title ?? item.title,
+        city: patch.city === undefined ? item.city : patch.city,
+        mapsUrl: patch.mapsUrl === undefined ? item.mapsUrl : patch.mapsUrl,
+      }),
+      description:
+        patch.description === undefined ? item.description : patch.description?.trim() || null,
+    };
+    const [updated] = await tx
+      .update(items)
+      .set({ ...next, updatedAt: sql`now()` })
+      .where(eq(items.id, itemId))
+      .returning();
+
+    const before = { title: item.title, city: item.city, mapsUrl: item.mapsUrl, description: item.description };
+    await logActivity(tx, { actorId, type: "restaurant_edited", itemId, data: { before, after: next } });
+    return updated;
+  });
+}
+
+/**
+ * Admin only. Removes the item from this community and soft-deletes the
+ * community's comments on it. The shared item and people's records stay; a
+ * member adding or recording it again brings it back.
+ */
+export async function removeItemFromCommunity(
+  db: Db,
+  actorId: string,
+  input: { communityId: string; itemId: string },
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    await requireAdmin(tx, actorId, input.communityId);
+    const removed = await tx
+      .update(communityItems)
+      .set({ removedAt: sql`now()` })
+      .where(
+        and(
+          eq(communityItems.communityId, input.communityId),
+          eq(communityItems.itemId, input.itemId),
+          isNull(communityItems.removedAt),
+        ),
+      )
+      .returning();
+    if (removed.length === 0) throw new NotFoundError("Item not found in this community");
+
+    const deletedComments = await tx
+      .update(comments)
+      .set({ deletedAt: sql`now()` })
+      .where(
+        and(
+          eq(comments.communityId, input.communityId),
+          eq(comments.itemId, input.itemId),
+          isNull(comments.deletedAt),
+        ),
+      )
+      .returning({ id: comments.id });
+    await logActivity(tx, {
+      actorId,
+      type: "item_removed",
+      communityId: input.communityId,
+      itemId: input.itemId,
+      data: { commentsDeleted: deletedComments.length },
+    });
+  });
+}
