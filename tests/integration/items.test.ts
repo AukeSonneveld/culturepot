@@ -41,7 +41,7 @@ describeDb("createItem", () => {
     const { item, created } = await createItem(db, anna.id, dune);
     expect(created).toBe(true);
     expect(item).toMatchObject({ title: "Dune: Part Two", year: 2024, createdBy: anna.id });
-    expect(await getItemInCommunity(db, item.id, community.id)).toMatchObject({ id: item.id });
+    expect(await getItemInCommunity(db, item.id, community.id)).toMatchObject({ id: item.id, addedBy: anna.id });
 
     const [log] = await db.select().from(activityLog).where(eq(activityLog.itemId, item.id));
     expect(log).toMatchObject({ type: "item_added", communityId: community.id, actorId: anna.id });

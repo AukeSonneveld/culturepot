@@ -10,6 +10,15 @@ export async function getCommunityBySlug(db: Db, slug: string): Promise<Communit
   return community ?? null;
 }
 
+/** The membership in any state, including removed (e.g. to show a former member's profile). */
+export async function getMembership(db: Db, userId: string, communityId: string): Promise<Membership | null> {
+  const [membership] = await db
+    .select()
+    .from(memberships)
+    .where(and(eq(memberships.userId, userId), eq(memberships.communityId, communityId)));
+  return membership ?? null;
+}
+
 /** The membership if it exists and is not removed. */
 export async function getActiveMembership(
   db: Db,

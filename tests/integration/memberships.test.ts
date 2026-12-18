@@ -4,6 +4,7 @@ import { ForbiddenError, NotFoundError, NotMemberError } from "@/server/errors";
 import {
   ensureAutoJoin,
   getActiveMembership,
+  getMembership,
   listMembers,
   listUserCommunities,
   makeAdmin,
@@ -114,6 +115,8 @@ describeDb("member management", () => {
     await makeAdmin(db, admin.id, { communityId: c, userId: anna.id });
     await makeAdmin(db, admin.id, { communityId: c, userId: anna.id }); // no-op
     await removeMember(db, anna.id, { communityId: c, userId: ben.id });
+    expect(await getMembership(db, ben.id, c)).toMatchObject({ role: "member", removedAt: expect.any(Date) });
+    expect(await getActiveMembership(db, ben.id, c)).toBeNull();
     await expect(removeMember(db, anna.id, { communityId: c, userId: ben.id })).rejects.toThrow(NotFoundError);
     await expect(makeAdmin(db, admin.id, { communityId: c, userId: ben.id })).rejects.toThrow(NotFoundError);
 

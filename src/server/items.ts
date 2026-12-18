@@ -125,14 +125,17 @@ export async function getItem(db: Db, itemId: string): Promise<Item | null> {
   return item ?? null;
 }
 
-/** The item if it is shown in the community (present and not removed), else null. */
+/**
+ * The item if it is shown in the community (present and not removed), else null,
+ * with when and by whom it (re)appeared there.
+ */
 export async function getItemInCommunity(
   db: Db,
   itemId: string,
   communityId: string,
-): Promise<(Item & { firstSeenAt: Date }) | null> {
+): Promise<(Item & { firstSeenAt: Date; addedBy: string }) | null> {
   const [row] = await db
-    .select({ item: items, firstSeenAt: communityItems.firstSeenAt })
+    .select({ item: items, firstSeenAt: communityItems.firstSeenAt, addedBy: communityItems.addedBy })
     .from(communityItems)
     .innerJoin(items, eq(items.id, communityItems.itemId))
     .where(
@@ -142,7 +145,7 @@ export async function getItemInCommunity(
         isNull(communityItems.removedAt),
       ),
     );
-  return row ? { ...row.item, firstSeenAt: row.firstSeenAt } : null;
+  return row ? { ...row.item, firstSeenAt: row.firstSeenAt, addedBy: row.addedBy } : null;
 }
 
 /** Existing items for search results, so the add page can link to them instead. */
