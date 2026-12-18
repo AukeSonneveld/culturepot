@@ -12,7 +12,7 @@
   --muted: rgba(41, 6, 27, 0.65);
 
   --font-body: "DM Sans Variable", system-ui, sans-serif;
-  --font-display: var(--font-apris), var(--font-body);
+  --font-display: "Fraunces Variable", Georgia, serif;
 }
 
 *,

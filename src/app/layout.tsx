@@ -1,15 +1,8 @@
 import "@fontsource-variable/dm-sans";
+import "@fontsource-variable/fraunces/opsz.css";
 import type { Metadata, Viewport } from "next";
-import localFont from "next/font/local";
 import { Footer } from "@/components/Footer";
 import "./globals.css";
-
-const apris = localFont({
-  src: "./fonts/Apris-Black.otf",
-  weight: "900",
-  variable: "--font-apris",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: { default: "The Culture Pot", template: "%s · The Culture Pot" },
@@ -20,7 +13,7 @@ export const viewport: Viewport = { themeColor: "#29061B" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={apris.variable}>
+    <html lang="en">
       <body>
         {children}
         <Footer />

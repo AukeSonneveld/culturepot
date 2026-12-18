@@ -15,6 +15,7 @@ img.poster {
   align-items: flex-end;
   overflow: hidden;
   font-family: var(--font-display);
+  font-weight: 900;
   line-height: 1.05;
   overflow-wrap: anywhere;
 }

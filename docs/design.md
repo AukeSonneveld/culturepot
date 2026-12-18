@@ -78,7 +78,7 @@ Works on phone browsers; no separate app. The footer credits TMDB as its API ter
 
 ## Look
 
-Breeze's design system with a slightly different vibe: wine (`#29061B`) header, Apris for the logo and page titles, DM Sans for everything else, the orange (`#FF5F3F`) press-down button (`box-shadow: 0 4px 0 0 #C4371F`) for "Add", on a cool lavender-tinted ground (`#F5F4FA`) with white cards. Lavender (`#E5E4F3`) chips for your own status. Simple and functional; inspired by Reddit's ranked lists and Letterboxd / Goodreads' posters and stars. See the mockups for exact layouts.
+Breeze's design system with a slightly different vibe: wine (`#29061B`) header, Fraunces (free, OFL) in place of Breeze's Apris, whose licence doesn't allow a public repo, for the logo and page titles, DM Sans for everything else, the orange (`#FF5F3F`) press-down button (`box-shadow: 0 4px 0 0 #C4371F`) for "Add", on a cool lavender-tinted ground (`#F5F4FA`) with white cards. Lavender (`#E5E4F3`) chips for your own status. Simple and functional; inspired by Reddit's ranked lists and Letterboxd / Goodreads' posters and stars. See the mockups for exact layouts.
 
 ## Tech
 
