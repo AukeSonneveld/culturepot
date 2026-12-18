@@ -132,6 +132,21 @@
 
 /* Forms */
 
+/* ActionForm's wrapper: no box of its own, so the form's layout applies to the controls. */
+.fieldset {
+  display: contents;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.fieldset:disabled button,
+.fieldset:disabled summary {
+  cursor: progress;
+  opacity: 0.6;
+}
+
 .field {
   display: flex;
   flex-direction: column;

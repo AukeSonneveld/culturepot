@@ -14,7 +14,10 @@ type Props = {
 
 type Field = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 
-/** A server-action form that shows a domain error inline instead of failing the page. */
+/**
+ * A server-action form that shows a domain error inline instead of failing the
+ * page, and disables its controls while the action runs.
+ */
 export function ActionForm({ action, children, className, closeDetailsOnSuccess, ...rest }: Props) {
   const [state, formAction, pending] = useActionState(action, null);
   const ref = useRef<HTMLFormElement>(null);
@@ -45,7 +48,10 @@ export function ActionForm({ action, children, className, closeDetailsOnSuccess,
       aria-busy={pending}
       {...rest}
     >
-      {children}
+      {/* Disabled while the action runs, so a double click doesn't submit twice. */}
+      <fieldset disabled={pending} className={ui.fieldset}>
+        {children}
+      </fieldset>
       {state && !state.ok && (
         <p role="alert" className={ui.error}>
           {state.error}
