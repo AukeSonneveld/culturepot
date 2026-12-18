@@ -101,11 +101,14 @@ Note the production URL Vercel gives you, e.g. `https://culturepot.vercel.app`. 
 ### c. Neon database
 
 1. In the Vercel project: Storage → Create Database → Neon (Postgres).
-2. Connect it to the project for all environments (Production, Preview, Development).
+2. Choose which environments get the main (production) database. Never Development: see step 5.
+   - **With a database branch per preview (recommended):** if the integration offers a database branch per preview deployment, turn it on, connect the main database to **Production only** (not Preview, not Development), and add `MIGRATE_PREVIEWS` = `1` for the Preview environment. Each preview then gets and migrates its own copy of the data. Because Preview has no production URL to fall back to, a preview whose branch failed to create has no `DATABASE_URL`, and its build fails instead of migrating production.
+   - **Without preview branches:** connect the main database to Production and Preview, and leave `MIGRATE_PREVIEWS` unset. Previews share the production database and never migrate it; production migrates when the PR is merged. So the preview of a PR that changes the schema runs its new code against the old schema and may break where it uses the change.
+
+   A preview build only migrates when `MIGRATE_PREVIEWS=1`; otherwise its log says "Skipping migrations".
 3. Check Settings → Environment Variables: `DATABASE_URL` must be Neon's **pooled** connection string, the one whose host contains `-pooler`. The app connects from serverless functions, so it goes through Neon's connection pooler. If the integration named it differently, add `DATABASE_URL` yourself with the pooled string. Migrations use `DATABASE_URL_UNPOOLED` (the direct connection) when it is set, which the Neon integration usually adds; otherwise they use `DATABASE_URL`.
-4. Previews and migrations. A preview build only migrates when `MIGRATE_PREVIEWS=1`; otherwise its log says "Skipping migrations", because without its own database it would migrate the production database before the PR is merged.
-   - **Recommended:** if the integration offers a database branch per preview deployment, turn it on and add `MIGRATE_PREVIEWS` = `1` for the Preview environment. Each preview then migrates its own copy of the data.
-   - **Without preview branches:** leave `MIGRATE_PREVIEWS` unset. Previews share the production database and never migrate it; production migrates when the PR is merged. So the preview of a PR that changes the schema runs its new code against the old schema and may break where it uses the change.
+4. Optional safety net: add `PRODUCTION_DATABASE_HOST` with the host of the production database (e.g. `ep-cool-name-123456.eu-central-1.aws.neon.tech`; with or without `-pooler`, both count) for the Preview environment. A preview build that tries to migrate that host then stops with an error instead, whatever went wrong in the steps above. `npm run db:migrate` checks it anywhere except a production deploy (`VERCEL_ENV=production`), so you can also put it in `.env.local` on your Mac.
+5. Keep production database URLs off your Mac. Don't connect Neon to the Development environment, and never `vercel env pull` production `DATABASE_URL`s into `.env.local`: `npm run db:migrate` and `npm run dev` would then run against production.
 
 ### d. Google OAuth
 
@@ -147,9 +150,10 @@ In the Vercel project: Settings → Environment Variables.
 | `AUTH_GOOGLE_SECRET` | Client secret from step d | Production, Preview |
 | `TMDB_READ_ACCESS_TOKEN` | Read Access Token from step f | Production, Preview |
 | `INITIAL_ADMIN_EMAILS` | Your own Breeze email. Comma-separated; these people become admin. | Production, Preview |
-| `DATABASE_URL` | Set by the Neon integration (step c): the pooled (`-pooler`) string | All |
-| `DATABASE_URL_UNPOOLED` | Set by the Neon integration: the direct string, used for migrations | All |
+| `DATABASE_URL` | Set by the Neon integration (step c): the pooled (`-pooler`) string | Production; also Preview without preview branches. Never Development |
+| `DATABASE_URL_UNPOOLED` | Set by the Neon integration: the direct string, used for migrations | As `DATABASE_URL` |
 | `MIGRATE_PREVIEWS` | `1` only if Neon gives each preview its own database branch (step c) | Preview |
+| `PRODUCTION_DATABASE_HOST` | Optional: the production database's host, so nothing but a production deploy migrates it (step c) | Preview |
 
 Never set `AUTH_DEV_LOGIN` or `EXTERNAL_FAKE` in Vercel. Production builds ignore them anyway, previews included.
 

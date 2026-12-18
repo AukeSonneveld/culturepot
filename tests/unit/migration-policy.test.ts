@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { migrationDatabaseUrl, migrationDecision } from "../../scripts/migration-policy";
+import { migrationDatabaseUrl, migrationDecision, productionDatabaseRefusal } from "../../scripts/migration-policy";
 
 describe("migrationDecision", () => {
   it("always migrates production", () => {
@@ -27,5 +27,31 @@ describe("migrationDatabaseUrl", () => {
     expect(migrationDatabaseUrl({ DATABASE_URL: "pooled", DATABASE_URL_UNPOOLED: "direct" })).toBe("direct");
     expect(migrationDatabaseUrl({ DATABASE_URL: "pooled", DATABASE_URL_UNPOOLED: "" })).toBe("pooled");
     expect(migrationDatabaseUrl({})).toBeUndefined();
+  });
+});
+
+describe("productionDatabaseRefusal", () => {
+  const prodDirect = "postgres://u:p@ep-prod-123.eu-central-1.aws.neon.tech/neondb?sslmode=require";
+  const prodPooled = "postgres://u:p@ep-prod-123-pooler.eu-central-1.aws.neon.tech/neondb?sslmode=require";
+  const branch = "postgres://u:p@ep-branch-456.eu-central-1.aws.neon.tech/neondb?sslmode=require";
+  const guarded = { PRODUCTION_DATABASE_HOST: "ep-prod-123.eu-central-1.aws.neon.tech" };
+
+  it("refuses the production host outside a production deploy", () => {
+    expect(productionDatabaseRefusal({ ...guarded, VERCEL_ENV: "preview" }, prodDirect)).toMatch(/production database/);
+    expect(productionDatabaseRefusal({ ...guarded, VERCEL_ENV: "development" }, prodDirect)).not.toBeNull();
+    expect(productionDatabaseRefusal(guarded, prodDirect)).not.toBeNull(); // locally, VERCEL_ENV unset
+  });
+
+  it("treats Neon's pooled and direct hosts as one, case-insensitively", () => {
+    expect(productionDatabaseRefusal({ ...guarded, VERCEL_ENV: "preview" }, prodPooled)).not.toBeNull();
+    const pooledGuard = { PRODUCTION_DATABASE_HOST: "EP-PROD-123-pooler.eu-central-1.aws.neon.tech", VERCEL_ENV: "preview" };
+    expect(productionDatabaseRefusal(pooledGuard, prodDirect)).not.toBeNull();
+  });
+
+  it("lets production, other hosts and an unset guard through", () => {
+    expect(productionDatabaseRefusal({ ...guarded, VERCEL_ENV: "production" }, prodDirect)).toBeNull();
+    expect(productionDatabaseRefusal({ ...guarded, VERCEL_ENV: "preview" }, branch)).toBeNull();
+    expect(productionDatabaseRefusal({ VERCEL_ENV: "preview" }, prodDirect)).toBeNull();
+    expect(productionDatabaseRefusal({ PRODUCTION_DATABASE_HOST: " ", VERCEL_ENV: "preview" }, prodDirect)).toBeNull();
   });
 });

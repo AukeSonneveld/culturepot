@@ -23,3 +23,26 @@ export function migrationDecision(env: Env): { migrate: boolean; reason: string 
 export function migrationDatabaseUrl(env: Env): string | undefined {
   return env.DATABASE_URL_UNPOOLED || env.DATABASE_URL || undefined;
 }
+
+/** The host of a database URL, lowercased, with Neon's "-pooler" dropped; null if it doesn't parse. */
+function databaseHost(url: string): string | null {
+  try {
+    return new URL(url).hostname.toLowerCase().replace("-pooler.", ".") || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A safety net: with PRODUCTION_DATABASE_HOST set, anything but a production deploy
+ * (VERCEL_ENV=production) refuses to migrate a database at that host, e.g. a
+ * preview that fell back to the production URL. Returns why, or null to go ahead.
+ * Neon's pooled and direct hosts count as the same host.
+ */
+export function productionDatabaseRefusal(env: Env, url: string): string | null {
+  const production = env.PRODUCTION_DATABASE_HOST?.trim();
+  if (!production || env.VERCEL_ENV === "production") return null;
+  const host = databaseHost(url);
+  if (host === null || host !== databaseHost(`postgres://${production}`)) return null;
+  return `refusing to migrate the production database (${host}) from VERCEL_ENV=${env.VERCEL_ENV ?? "unset"}`;
+}
