@@ -1,0 +1,11 @@
+{
+  "key": "/works/OL893526W",
+  "title": "Dune Messiah",
+  "authors": [
+    { "author": { "key": "/authors/OL79034A" }, "type": { "key": "/type/author_role" } }
+  ],
+  "description": "Twelve years after the events of Dune, Paul Atreides rules as emperor and foresees where his holy war is heading.",
+  "covers": [2421405],
+  "type": { "key": "/type/work" },
+  "revision": 31
+}

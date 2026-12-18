@@ -1,0 +1,37 @@
+{
+  "adult": false,
+  "backdrop_path": "/xOMo8BRK7PfcJv9JCnx7s5hj0PX.jpg",
+  "budget": 190000000,
+  "genres": [
+    { "id": 878, "name": "Science Fiction" },
+    { "id": 12, "name": "Adventure" }
+  ],
+  "homepage": "https://www.dunemovie.com",
+  "id": 693134,
+  "imdb_id": "tt15239678",
+  "original_language": "en",
+  "original_title": "Dune: Part Two",
+  "overview": "  Paul Atreides joins the Fremen and seeks revenge against the conspirators who destroyed his family.  ",
+  "popularity": 245.112,
+  "poster_path": "/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg",
+  "release_date": "2024-02-27",
+  "revenue": 714844358,
+  "runtime": 167,
+  "status": "Released",
+  "tagline": "Long live the fighters.",
+  "title": "Dune: Part Two",
+  "video": false,
+  "vote_average": 8.1,
+  "vote_count": 6412,
+  "credits": {
+    "cast": [
+      { "adult": false, "gender": 2, "id": 1190668, "known_for_department": "Acting", "name": "Timothée Chalamet", "character": "Paul Atreides", "credit_id": "61e6e0a4a3b5e6001c8a6c3b", "order": 0 },
+      { "adult": false, "gender": 1, "id": 505710, "known_for_department": "Acting", "name": "Zendaya", "character": "Chani", "credit_id": "61e6e0b8b1f68d0042b4d4a1", "order": 1 }
+    ],
+    "crew": [
+      { "adult": false, "gender": 2, "id": 137427, "known_for_department": "Directing", "name": "Denis Villeneuve", "credit_id": "5fca1e4b5f2b8d003f8e0f7a", "department": "Directing", "job": "Director" },
+      { "adult": false, "gender": 2, "id": 137427, "known_for_department": "Directing", "name": "Denis Villeneuve", "credit_id": "5fca1e5a2ab0f7003e9c6b11", "department": "Writing", "job": "Screenplay" },
+      { "adult": false, "gender": 2, "id": 947, "known_for_department": "Sound", "name": "Hans Zimmer", "credit_id": "62a3f1e2a3d0b1004f8d2c3e", "department": "Sound", "job": "Original Music Composer" }
+    ]
+  }
+}

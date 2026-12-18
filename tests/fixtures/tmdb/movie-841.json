@@ -1,0 +1,18 @@
+{
+  "adult": false,
+  "genres": [{ "id": 878, "name": "Science Fiction" }],
+  "id": 841,
+  "original_title": "Dune",
+  "overview": "In the year 10,191 the spice melange is the most precious substance in the universe.",
+  "poster_path": "/7JKw9C0g3d6jo2B6zH1rKyQ4ZMo.jpg",
+  "release_date": "1984-12-14",
+  "runtime": 137,
+  "title": "Dune",
+  "credits": {
+    "cast": [],
+    "crew": [
+      { "id": 5602, "name": "David Lynch", "department": "Directing", "job": "Director", "credit_id": "52fe4279c3a36847f8021d3b" },
+      { "id": 5602, "name": "David Lynch", "department": "Writing", "job": "Screenplay", "credit_id": "52fe4279c3a36847f8021d41" }
+    ]
+  }
+}

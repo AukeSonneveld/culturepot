@@ -1,0 +1,19 @@
+{
+  "adult": false,
+  "backdrop_path": "/ruqRZ9C6pplSY2wSDzMp7JmZfxT.jpg",
+  "created_by": [
+    { "id": 1214487, "credit_id": "64d4d9a5b6c2640101e4b1a0", "name": "Diane Ademu-John", "original_name": "Diane Ademu-John", "gender": 1, "profile_path": null },
+    { "id": 1402101, "credit_id": "64d4d9b1db4ed600e2a1c3e2", "name": "Alison Schapker", "original_name": "Alison Schapker", "gender": 1, "profile_path": null }
+  ],
+  "first_air_date": "2024-11-17",
+  "genres": [{ "id": 10765, "name": "Sci-Fi & Fantasy" }, { "id": 18, "name": "Drama" }],
+  "id": 90228,
+  "in_production": true,
+  "name": "Dune: Prophecy",
+  "number_of_episodes": 6,
+  "number_of_seasons": 1,
+  "original_name": "Dune: Prophecy",
+  "overview": "Two Harkonnen sisters found the order that will become the Bene Gesserit, ten thousand years before Paul Atreides.",
+  "poster_path": "/gBaXcgdb5bL0e1Sp3ZJ0UQ8DOGQ.jpg",
+  "status": "Returning Series"
+}

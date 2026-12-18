@@ -1,0 +1,17 @@
+{
+  "adult": false,
+  "genres": [{ "id": 878, "name": "Science Fiction" }, { "id": 12, "name": "Adventure" }],
+  "id": 438631,
+  "original_title": "Dune",
+  "overview": "A noble family becomes embroiled in a war for control of the galaxy's most valuable asset.",
+  "poster_path": "/d5NXSklXo0qyIYkgV94XAgMIckC.jpg",
+  "release_date": "2021-09-15",
+  "runtime": 155,
+  "title": "Dune",
+  "credits": {
+    "cast": [],
+    "crew": [
+      { "id": 137427, "name": "Denis Villeneuve", "department": "Directing", "job": "Director", "credit_id": "5a1b2c3d4e5f6a7b8c9d0e1f" }
+    ]
+  }
+}

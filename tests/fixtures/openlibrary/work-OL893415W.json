@@ -1,0 +1,19 @@
+{
+  "key": "/works/OL893415W",
+  "title": "Dune",
+  "authors": [
+    { "author": { "key": "/authors/OL79034A" }, "type": { "key": "/type/author_role" } }
+  ],
+  "description": {
+    "type": "/type/text",
+    "value": "Set on the desert planet Arrakis, Dune is the story of the boy Paul Atreides, heir to a noble family tasked with ruling an inhospitable world where the only thing of value is the spice melange."
+  },
+  "covers": [11481354, 8231994, -1],
+  "subjects": ["Science fiction", "Dune (Imaginary place)"],
+  "first_publish_date": "1965",
+  "type": { "key": "/type/work" },
+  "latest_revision": 112,
+  "revision": 112,
+  "created": { "type": "/type/datetime", "value": "2009-10-15T11:34:21.437031" },
+  "last_modified": { "type": "/type/datetime", "value": "2024-03-01T09:12:43.512345" }
+}
