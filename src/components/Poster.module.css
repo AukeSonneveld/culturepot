@@ -5,6 +5,11 @@
   background: var(--lavender);
 }
 
+/* The variants' padding is for the placeholder's title; an image fills the whole box. */
+img.poster {
+  padding: 0;
+}
+
 .placeholder {
   display: flex;
   align-items: flex-end;
