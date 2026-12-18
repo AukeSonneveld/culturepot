@@ -1,9 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { activityLog, communityItems, records } from "@/db/schema";
+import { activityLog, communityItems, items, records } from "@/db/schema";
 import { InvalidError, NotFoundError, NotMemberError } from "@/server/errors";
 import { removeItemFromCommunity } from "@/server/items";
-import { clearRecord, getRecord, setRating, setReaction, setStatus } from "@/server/records";
+import { addItem, clearRecord, getRecord, setRating, setReaction, setStatus } from "@/server/records";
 import {
   activityTypes,
   addMember,
@@ -171,5 +171,27 @@ describeDb("concurrent changes", () => {
       expect(results.map((r) => r.status)).toEqual(["fulfilled", "fulfilled", "fulfilled"]);
       expect(await db.select().from(records).where(eq(records.itemId, item.id))).toHaveLength(1);
     }
+  });
+});
+
+describeDb("addItem", () => {
+  const book = { category: "book" as const, source: "openlibrary" as const, externalId: "OL1W", title: "Klara" };
+
+  it("adds the item with the actor's status", async () => {
+    const { community, ben } = await setup();
+    const { item, created } = await addItem(db, ben.id, { communityId: community.id, item: book, status: "want" });
+    expect(created).toBe(true);
+    expect(await getRecord(db, ben.id, item.id)).toMatchObject({ status: "want" });
+  });
+
+  it("adds nothing when the status can't be set", async () => {
+    const { community } = await setup();
+    const outsider = await makeUser(db, "Outsider");
+    const activityBefore = await activityTypes(db);
+    await expect(
+      addItem(db, outsider.id, { communityId: community.id, item: book, status: "done" }),
+    ).rejects.toThrow(NotMemberError);
+    expect(await db.select().from(items).where(eq(items.externalId, "OL1W"))).toEqual([]);
+    expect(await activityTypes(db)).toEqual(activityBefore);
   });
 });

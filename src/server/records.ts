@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import type { Db } from "@/db";
-import { type ActivityType, type ItemRecord, type Reaction, type RecordStatus, records } from "@/db/schema";
+import { type ActivityType, type Item, type ItemRecord, type Reaction, type RecordStatus, records } from "@/db/schema";
 import { logActivity } from "./activity";
-import { ensureCommunityItems, requireItemInCommunity } from "./items";
+import { type CreateItemInput, createItem, ensureCommunityItems, requireItemInCommunity } from "./items";
 import { requireMember } from "./memberships";
 import { type RecordChange, type RecordState, applyRecordChange, isSameRecord } from "./rules";
 
@@ -141,5 +141,23 @@ export async function clearRecord(db: Db, actorId: string, input: RecordTarget):
       itemId: input.itemId,
       data: { before: snapshot(deleted) },
     });
+  });
+}
+
+/**
+ * Adds an item (see createItem) and, if given, the actor's status for it from
+ * this community, in one transaction: if the status fails, nothing is added.
+ */
+export async function addItem(
+  db: Db,
+  actorId: string,
+  input: { communityId: string; item: CreateItemInput; status?: RecordStatus | null },
+): Promise<{ item: Item; created: boolean }> {
+  return db.transaction(async (tx) => {
+    const result = await createItem(tx, actorId, input.item);
+    if (input.status) {
+      await setStatus(tx, actorId, { communityId: input.communityId, itemId: result.item.id, status: input.status });
+    }
+    return result;
   });
 }

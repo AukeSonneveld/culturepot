@@ -13,9 +13,9 @@ import { isDevLoginEnabled } from "@/lib/dev-login";
 import { addComment, deleteComment, editComment } from "@/server/comments";
 import { InvalidError } from "@/server/errors";
 import { getExternalClient } from "@/server/external";
-import { createItem, editRestaurant, removeItemFromCommunity } from "@/server/items";
+import { editRestaurant, removeItemFromCommunity } from "@/server/items";
 import { makeAdmin, removeMember } from "@/server/memberships";
-import { clearRecord, getRecord, setRating, setReaction, setStatus } from "@/server/records";
+import { addItem, clearRecord, getRecord, setRating, setReaction, setStatus } from "@/server/records";
 import { parseId } from "@/server/rules";
 import { type Viewer, getViewer } from "@/server/viewer";
 
@@ -188,10 +188,11 @@ export async function addExternalItemAction(_state: ActionState, formData: FormD
       throw new InvalidError("Pick a movie, series or book");
     }
     const details = await getExternalClient(category).getDetails(category, text(formData, "externalId"));
-    const db = getDb();
-    const { item } = await createItem(db, viewer.user.id, details);
-    const status = statusFrom(formData);
-    if (status) await setStatus(db, viewer.user.id, { communityId: viewer.community.id, itemId: item.id, status });
+    const { item } = await addItem(getDb(), viewer.user.id, {
+      communityId: viewer.community.id,
+      item: details,
+      status: statusFrom(formData),
+    });
     added.itemId = item.id;
     refresh();
   });
@@ -203,15 +204,16 @@ export async function addRestaurantAction(_state: ActionState, formData: FormDat
   const viewer = await getViewer();
   const added: { itemId?: string } = {};
   const result = await attempt(async () => {
-    const db = getDb();
-    const { item } = await createItem(db, viewer.user.id, {
-      category: "restaurant",
-      title: text(formData, "title"),
-      city: text(formData, "city"),
-      mapsUrl: text(formData, "mapsUrl"),
+    const { item } = await addItem(getDb(), viewer.user.id, {
+      communityId: viewer.community.id,
+      item: {
+        category: "restaurant",
+        title: text(formData, "title"),
+        city: text(formData, "city"),
+        mapsUrl: text(formData, "mapsUrl"),
+      },
+      status: statusFrom(formData),
     });
-    const status = statusFrom(formData);
-    if (status) await setStatus(db, viewer.user.id, { communityId: viewer.community.id, itemId: item.id, status });
     added.itemId = item.id;
     refresh();
   });
