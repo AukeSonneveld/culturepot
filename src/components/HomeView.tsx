@@ -224,11 +224,12 @@ function EmptyState({
   addLabel: string;
 }) {
   const what = category ? category.label.toLowerCase() : "items";
+  const when = sort.sort === "top" && sort.period !== "all" ? `in the ${topPeriodLabel(sort.period)}` : "yet";
   const message =
     sort.sort === "best"
       ? `No ${what} with 3 or more ratings yet.`
       : sort.sort === "top"
-        ? `No likes or dislikes on ${what} ${topPeriodLabel(sort.period)}.`
+        ? `No likes or dislikes on ${what} ${when}.`
         : `Nothing here yet. Be the first to add one.`;
   return (
     <div className={`${ui.card} ${styles.empty}`}>

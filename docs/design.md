@@ -62,7 +62,7 @@ Every action (added item, status change, like/dislike, rating, comment) is writt
 Per community, counting only that community's members. Available for All and for each category.
 
 - **New:** when the item first appeared in this community.
-- **Top (week / month / year / all time; this year unless you pick another):** likes minus dislikes, counting only reactions made within the period.
+- **Top (past week / past month / past year / all time; past year unless you pick another):** likes minus dislikes, counting only reactions made within the period. The periods are the last 7, 30 and 365 days, not calendar weeks, months or years.
 - **Hot:** likes that fade over time. Each reaction by a member counts +1 (like) or −1 (dislike), multiplied by `0.5 ^ (age_hours / 72)` (half-life 3 days, a constant to tune). Sum per item; ties, including items with no reactions, go newest first (when the item appeared in the community). Hot is the default tab.
 - **Best rated:** average rating, only items with at least 3 ratings.
 

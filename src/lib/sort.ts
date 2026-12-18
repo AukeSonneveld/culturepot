@@ -2,10 +2,11 @@
 import type { Sort } from "@/server/ranking";
 import type { TopPeriod } from "@/server/rules";
 
+/** Rolling windows (see PERIOD_DAYS), so "past", not "this". */
 export const TOP_PERIODS: readonly { id: TopPeriod; label: string }[] = [
-  { id: "week", label: "this week" },
-  { id: "month", label: "this month" },
-  { id: "year", label: "this year" },
+  { id: "week", label: "past week" },
+  { id: "month", label: "past month" },
+  { id: "year", label: "past year" },
   { id: "all", label: "all time" },
 ];
 

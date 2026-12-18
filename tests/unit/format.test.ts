@@ -12,7 +12,7 @@ import {
   starsAriaLabel,
   timeAgo,
 } from "@/lib/format";
-import { DEFAULT_TOP_PERIOD, parsePage, parseSort, sortHref } from "@/lib/sort";
+import { DEFAULT_TOP_PERIOD, TOP_PERIODS, parsePage, parseSort, sortHref, topPeriodLabel } from "@/lib/sort";
 
 describe("rating display", () => {
   it("converts the stored 1–10 scale to half stars", () => {
@@ -117,6 +117,11 @@ describe("sort in the URL", () => {
     }
     expect(sortHref("/movies", { sort: "hot" })).toBe("/movies");
     expect(sortHref("/", { sort: "top", period: "month" })).toBe("/?sort=top&period=month");
+  });
+
+  it("labels the Top periods as rolling windows, past year by default", () => {
+    expect(TOP_PERIODS.map((p) => p.label)).toEqual(["past week", "past month", "past year", "all time"]);
+    expect(topPeriodLabel(DEFAULT_TOP_PERIOD)).toBe("past year");
   });
 
   it("keeps the sort in page links", () => {
