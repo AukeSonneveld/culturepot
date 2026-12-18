@@ -17,7 +17,10 @@ img.poster {
   font-family: var(--font-display);
   font-weight: 900;
   line-height: 1.05;
-  overflow-wrap: anywhere;
+  /* Wrap between words; a word too long for the tile is clipped, not split letter by letter. */
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: auto;
 }
 
 .row {
