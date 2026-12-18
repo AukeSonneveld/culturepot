@@ -288,18 +288,36 @@ export function assertCanEditRestaurant(
 // ---------------------------------------------------------------------------
 // Restaurants
 
-export type RestaurantInput = { title: string; city?: string | null; mapsUrl?: string | null };
+export type RestaurantInput = {
+  title: string;
+  city?: string | null;
+  mapsUrl?: string | null;
+  description?: string | null;
+};
 
-/** Trims fields; requires a name and an http(s) maps link if one is given. */
+export const RESTAURANT_MAX_LENGTH = { title: 200, city: 100, mapsUrl: 2000, description: 2000 } as const;
+
+const FIELD_NAMES = { title: "The name", city: "The city", mapsUrl: "The maps link", description: "The description" };
+
+/** Trims fields; requires a name, an http(s) maps link if one is given, and no field over its max length. */
 export function normalizeRestaurantInput(input: RestaurantInput): {
   title: string;
   city: string | null;
   mapsUrl: string | null;
+  description: string | null;
 } {
   const title = input.title.trim();
   if (!title) throw new InvalidError("A restaurant needs a name");
   const city = input.city?.trim() || null;
   const mapsUrl = input.mapsUrl?.trim() || null;
+  const description = input.description?.trim() || null;
+  const values = { title, city, mapsUrl, description };
+  for (const field of Object.keys(RESTAURANT_MAX_LENGTH) as (keyof typeof RESTAURANT_MAX_LENGTH)[]) {
+    const max = RESTAURANT_MAX_LENGTH[field];
+    if ((values[field]?.length ?? 0) > max) {
+      throw new InvalidError(`${FIELD_NAMES[field]} is longer than ${max} characters`);
+    }
+  }
   if (mapsUrl) {
     let url: URL;
     try {
@@ -311,7 +329,7 @@ export function normalizeRestaurantInput(input: RestaurantInput): {
       throw new InvalidError("The maps link must start with http(s)://");
     }
   }
-  return { title, city, mapsUrl };
+  return values;
 }
 
 // ---------------------------------------------------------------------------

@@ -116,19 +116,19 @@ export default async function ItemPage({ params }: PageProps<"/items/[id]">) {
                   <input type="hidden" name="itemId" value={item.id} />
                   <label className={ui.field}>
                     Name
-                    <input className={ui.input} name="title" defaultValue={item.title} required />
+                    <input className={ui.input} name="title" defaultValue={item.title} required maxLength={200} />
                   </label>
                   <label className={ui.field}>
                     City
-                    <input className={ui.input} name="city" defaultValue={item.city ?? ""} />
+                    <input className={ui.input} name="city" defaultValue={item.city ?? ""} maxLength={100} />
                   </label>
                   <label className={ui.field}>
                     Google Maps link (optional)
-                    <input className={ui.input} name="mapsUrl" type="url" defaultValue={item.mapsUrl ?? ""} />
+                    <input className={ui.input} name="mapsUrl" type="url" defaultValue={item.mapsUrl ?? ""} maxLength={2000} />
                   </label>
                   <label className={ui.field}>
                     Description (optional)
-                    <textarea className={ui.textarea} name="description" defaultValue={item.description ?? ""} />
+                    <textarea className={ui.textarea} name="description" defaultValue={item.description ?? ""} maxLength={2000} />
                   </label>
                   <button type="submit" className={ui.btnDark}>
                     Save

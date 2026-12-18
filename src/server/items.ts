@@ -68,7 +68,6 @@ export async function createItem(
           source: "manual" as const,
           externalId: null,
           ...normalizeRestaurantInput(input),
-          description: input.description?.trim() || null,
           createdBy: actorId,
         }
       : (validateExternalItem(input),
@@ -202,15 +201,12 @@ export async function editRestaurant(
     const [item] = await tx.select().from(items).where(eq(items.id, itemId)).for("update");
     assertCanEditRestaurant(actorId, item, membership.role === "admin");
 
-    const next = {
-      ...normalizeRestaurantInput({
-        title: patch.title ?? item.title,
-        city: patch.city === undefined ? item.city : patch.city,
-        mapsUrl: patch.mapsUrl === undefined ? item.mapsUrl : patch.mapsUrl,
-      }),
-      description:
-        patch.description === undefined ? item.description : patch.description?.trim() || null,
-    };
+    const next = normalizeRestaurantInput({
+      title: patch.title ?? item.title,
+      city: patch.city === undefined ? item.city : patch.city,
+      mapsUrl: patch.mapsUrl === undefined ? item.mapsUrl : patch.mapsUrl,
+      description: patch.description === undefined ? item.description : patch.description,
+    });
     const [updated] = await tx
       .update(items)
       .set({ ...next, updatedAt: sql`now()` })

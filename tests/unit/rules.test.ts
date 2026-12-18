@@ -247,14 +247,34 @@ describe("items", () => {
   });
 
   it("normalizes restaurants", () => {
-    expect(normalizeRestaurantInput({ title: " Café ", city: " ", mapsUrl: "" })).toEqual({
+    expect(normalizeRestaurantInput({ title: " Café ", city: " ", mapsUrl: "", description: " Cosy " })).toEqual({
       title: "Café",
       city: null,
       mapsUrl: null,
+      description: "Cosy",
     });
     expect(() => normalizeRestaurantInput({ title: "" })).toThrow(InvalidError);
     expect(() => normalizeRestaurantInput({ title: "x", mapsUrl: "javascript:alert(1)" })).toThrow(
       InvalidError,
+    );
+  });
+
+  it("caps restaurant fields at their max length", () => {
+    const url = (length: number) => `https://maps.app.goo.gl/${"a".repeat(length - 24)}`;
+    const atMax = {
+      title: "t".repeat(200),
+      city: "c".repeat(100),
+      mapsUrl: url(2000),
+      description: "d".repeat(2000),
+    };
+    expect(normalizeRestaurantInput(atMax)).toEqual(atMax);
+    // Trimmed before measuring.
+    expect(() => normalizeRestaurantInput({ title: ` ${"t".repeat(200)} ` })).not.toThrow();
+    expect(() => normalizeRestaurantInput({ ...atMax, title: "t".repeat(201) })).toThrow(/name is longer than 200/);
+    expect(() => normalizeRestaurantInput({ ...atMax, city: "c".repeat(101) })).toThrow(/city is longer than 100/);
+    expect(() => normalizeRestaurantInput({ ...atMax, mapsUrl: url(2001) })).toThrow(/maps link is longer than 2000/);
+    expect(() => normalizeRestaurantInput({ ...atMax, description: "d".repeat(2001) })).toThrow(
+      /description is longer than 2000/,
     );
   });
 
