@@ -151,15 +151,21 @@ describeDb("member management", () => {
   });
 
   it("of two admins leaving at once, only one gets out", async () => {
-    const { c, admin, anna } = await setup();
-    await makeAdmin(db, admin.id, { communityId: c, userId: anna.id });
-    const results = await Promise.allSettled([
-      removeMember(db, admin.id, { communityId: c, userId: admin.id }),
-      removeMember(db, anna.id, { communityId: c, userId: anna.id }),
-    ]);
-    expect(results.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
-    const rejected = results.find((r) => r.status === "rejected") as PromiseRejectedResult;
-    expect(rejected.reason).toBeInstanceOf(ForbiddenError);
-    expect((await listMembers(db, c)).filter((m) => m.role === "admin")).toHaveLength(1);
+    // The race needs the calls to overlap, which one round doesn't always manage.
+    for (let round = 0; round < 10; round++) {
+      const c = (await makeCommunity(db, `race-${round}`)).id;
+      const admin = await makeUser(db, "Admin");
+      const anna = await makeUser(db, "Anna");
+      await addMember(db, c, admin.id, "admin");
+      await addMember(db, c, anna.id, "admin");
+      const results = await Promise.allSettled([
+        removeMember(db, admin.id, { communityId: c, userId: admin.id }),
+        removeMember(db, anna.id, { communityId: c, userId: anna.id }),
+      ]);
+      expect(results.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
+      const rejected = results.find((r) => r.status === "rejected") as PromiseRejectedResult;
+      expect(rejected.reason).toBeInstanceOf(ForbiddenError);
+      expect((await listMembers(db, c)).filter((m) => m.role === "admin")).toHaveLength(1);
+    }
   });
 });
