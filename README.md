@@ -1,0 +1,186 @@
+# The Culture Pot
+
+A site where Breeze colleagues share the movies, series, books and restaurants they tried, and what they want to try next. Each item gets ranked lists, likes, ratings and comments from people you know. The full design is in [docs/design.md](docs/design.md).
+
+Stack: Next.js (App Router, TypeScript), Postgres (Neon in production), Drizzle ORM and migrations, Auth.js with Google sign-in, Vitest. Hosted on Vercel.
+
+## Local development
+
+You need Node 22 and Docker.
+
+1. Copy the example environment file:
+   ```sh
+   cp .env.example .env.local
+   ```
+2. Install dependencies:
+   ```sh
+   npm ci
+   ```
+3. Start Postgres (Docker Compose, Postgres 17 on `localhost:5433`):
+   ```sh
+   npm run db:up
+   ```
+   If Docker Hub is unavailable, point `POSTGRES_IMAGE` at another Postgres 17 image, e.g. `POSTGRES_IMAGE=my-registry/postgres:17-alpine npm run db:up`.
+4. Apply the migrations to `DATABASE_URL`:
+   ```sh
+   npm run db:migrate
+   ```
+5. Load demo data: the Breeze community, six `demo-*@breeze.social` users (Anna is admin), items, records and comments. It only runs against a database on localhost, and you can rerun it.
+   ```sh
+   npm run db:seed
+   ```
+6. Generate an Auth.js secret with `npx auth secret` and make sure `.env.local` has it as `AUTH_SECRET` (one line, not empty).
+7. Choose how to sign in:
+   - **Without Google:** set `AUTH_DEV_LOGIN=1`. The sign-in page then lets you pick a seeded demo user. This only works in `next dev`; a production build never offers it, whatever the variable says.
+   - **With Google:** set `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET` from a Google OAuth client that allows `http://localhost:3000` (see [Google OAuth](#d-google-oauth) below).
+8. External search works without keys locally:
+   - Movies and series: leave `TMDB_READ_ACCESS_TOKEN` empty and TMDB search answers from the fixtures in `tests/fixtures/tmdb/`.
+   - Books: set `EXTERNAL_FAKE=1` to answer Open Library search from `tests/fixtures/openlibrary/`. Otherwise it calls the real Open Library, which needs no key.
+
+   Production never uses the fixtures.
+9. Run the app on http://localhost:3000:
+   ```sh
+   npm run dev
+   ```
+10. Before you open a PR, run what CI runs (typecheck, lint, tests):
+    ```sh
+    npm run check
+    ```
+    The tests need the Postgres from step 3. They create and migrate their own database from `TEST_DATABASE_URL` and empty every table, so the database name must contain `test`. Vitest does not read `.env.local`: set `TEST_DATABASE_URL` in your shell if you need a different one. The default is `postgres://culturepot:culturepot@localhost:5433/culturepot_test`. Without Postgres, `ALLOW_SKIP_DB_TESTS=1 npm test` skips the integration tests.
+
+### Changing the database schema
+
+1. Edit `src/db/schema.ts`.
+2. Generate the migration:
+   ```sh
+   npm run db:generate
+   ```
+3. Check the new SQL in `drizzle/`, then apply it locally with `npm run db:migrate`.
+4. Commit the migration with your change. Every deploy runs the migrations.
+
+## Project layout
+
+```
+src/app/         Pages and routes (App Router); server actions in actions.ts
+src/components/  Shared UI components
+src/server/      Domain layer: items, records, ranking, comments, memberships, viewer checks
+src/server/external/  TMDB and Open Library clients, plus the local fixture fake
+src/db/          Drizzle schema (schema.ts) and the database client
+src/lib/         Small helpers: formatting, sorting, categories, dev-login gating, contact email
+src/auth.ts      Auth.js setup (Google, and demo sign-in in dev)
+drizzle/         Generated SQL migrations
+scripts/         migrate.ts, seed.ts, load-env.ts
+tests/           unit/, integration/ (needs Postgres), fixtures/
+docs/design.md   What the app does and why
+```
+
+## Go live
+
+These steps are for Auke. The GitHub repository is https://github.com/AukeSonneveld/culturepot (public, empty). `origin` already points at it.
+
+### a. Push the code
+
+1. From your Mac (the sandbox can't push):
+   ```sh
+   git push -u origin main
+   ```
+2. The push includes `.github/workflows/ci.yml`. If you push over HTTPS with a personal access token, it needs the `workflow` scope (classic token) or "Workflows: read and write" (fine-grained). Otherwise GitHub refuses the push with "refusing to allow a Personal Access Token to create or update workflow". With the GitHub CLI: `gh auth refresh -s workflow`.
+
+### b. Vercel project
+
+1. Sign in at https://vercel.com with your GitHub account. Use the Hobby (free) plan.
+2. Add New → Project → import `culturepot`. Give Vercel access to the repository if it asks.
+3. Framework preset: Next.js.
+4. Override the Build Command with:
+   ```sh
+   npm run db:migrate && npm run build
+   ```
+   Every deploy, previews included, now runs the migrations against that deployment's `DATABASE_URL`.
+5. Deploy. The first deploy fails because there is no `DATABASE_URL` yet. That's expected; you redeploy in step h.
+
+Note the production URL Vercel gives you, e.g. `https://culturepot.vercel.app`. The steps below call its domain `<prod-domain>`.
+
+### c. Neon database
+
+1. In the Vercel project: Storage → Create Database → Neon (Postgres).
+2. Connect it to the project for all environments (Production, Preview, Development).
+3. Check Settings → Environment Variables: there must be a `DATABASE_URL` with the **pooled** connection string. If the integration named it differently, add `DATABASE_URL` yourself with the pooled string.
+4. If the integration offers a database branch per preview deployment, turn it on. Then each preview migrates its own copy of the data. **Without it, preview deploys run their migrations against the production database.**
+
+### d. Google OAuth
+
+In your personal Google Cloud account (https://console.cloud.google.com):
+
+1. Create a project, e.g. "culturepot".
+2. Go to Google Auth Platform (the OAuth consent screen). Start the setup: app name "The Culture Pot", your email as support email, audience **External**.
+3. Branding page:
+   - Application home page: `https://<prod-domain>`
+   - Privacy policy: `https://<prod-domain>/privacy`
+   - Authorised domain: the full Vercel domain, e.g. `culturepot.vercel.app`. `vercel.app` alone is not accepted, because every project gets its own subdomain.
+4. Data Access (scopes): only `openid`, `email` and `profile`. These are non-sensitive, so Google doesn't need to verify the app. Uploading a logo would trigger a brand review, so leave it out.
+5. Audience: publish the app ("In production"), so any Google account can sign in. People without a Breeze address see a "No access yet" page.
+6. Clients → Create client → Web application:
+   - Authorized JavaScript origins: `https://<prod-domain>` and `http://localhost:3000`
+   - Authorized redirect URIs: `https://<prod-domain>/api/auth/callback/google` and `http://localhost:3000/api/auth/callback/google`
+7. Copy the client ID and client secret.
+
+### e. Contact email
+
+`src/lib/contact.ts` still says `[CONTACT EMAIL]`. The privacy page shows it as the address for deletion requests, and Google links to that page. Replace it with a real address in a PR before you go live.
+
+### f. TMDB token
+
+1. Create an account at https://www.themoviedb.org.
+2. Settings → API → request an API key for personal, non-commercial use.
+3. Copy the **API Read Access Token** (the long one, starting with `eyJ`). Not the short "API Key".
+
+### g. Vercel environment variables
+
+In the Vercel project: Settings → Environment Variables.
+
+| Variable | Value | Environments |
+|---|---|---|
+| `AUTH_SECRET` | A new secret from `npx auth secret` (not your local one) | Production, Preview |
+| `AUTH_GOOGLE_ID` | Client ID from step d | Production, Preview |
+| `AUTH_GOOGLE_SECRET` | Client secret from step d | Production, Preview |
+| `TMDB_READ_ACCESS_TOKEN` | Read Access Token from step f | Production, Preview |
+| `INITIAL_ADMIN_EMAILS` | Your own Breeze email. Comma-separated; these people become admin. | Production, Preview |
+| `DATABASE_URL` | Set by the Neon integration (step c) | All |
+
+Never set `AUTH_DEV_LOGIN` or `EXTERNAL_FAKE` in Vercel. Production builds ignore them anyway, previews included.
+
+**Sign-in on PR previews.** Google doesn't accept wildcard redirect URIs, so a preview URL can't be registered. Auth.js can send the Google callback through production instead (its redirect proxy). To use it, add:
+
+| Variable | Value | Environments |
+|---|---|---|
+| `AUTH_REDIRECT_PROXY_URL` | `https://<prod-domain>/api/auth` | Production **and** Preview |
+
+Both environments must have the same `AUTH_SECRET`, because production decrypts the state the preview created. If you skip this, previews work except that you can't sign in on them, which is fine too.
+
+### h. First deploy and first sign-in
+
+1. Redeploy: Deployments → the latest deployment → Redeploy. The build log shows "Migrations applied".
+2. Open `https://<prod-domain>` and sign in with your @breeze.social Google account.
+
+> **Known gap:** signing in only joins you to communities that already exist. The migrations create no communities, and `npm run db:seed` refuses any database that isn't on localhost, so production has no Breeze community yet. Until the app can create one, every sign-in lands on "No access yet". Also, auto-join runs only at sign-in: once the community exists, sign out and sign in again to join it and become admin.
+
+### i. Protect `main` on GitHub
+
+Do this after the first push, and after CI has run once, so the "check" status shows up in the list.
+
+1. Repository Settings → Rules → Rulesets → New branch ruleset (or Settings → Branches → Add branch protection rule). Target: `main`.
+2. Turn on:
+   - Require a pull request before merging, with 1 required approval.
+   - Require status checks to pass: add `check` (the CI job in `.github/workflows/ci.yml`), and require branches to be up to date before merging.
+   - Block force pushes.
+3. GitHub doesn't let you approve your own PR. While you're the only one with write access, either get a second person to approve, or allow yourself to bypass the rules (add yourself or the Repository admin role to the ruleset's bypass list).
+
+### j. Day to day
+
+1. Open a PR. CI runs `npm run check`, and Vercel builds a preview with a link in the PR.
+2. Get it approved and merge.
+3. Vercel deploys `main` to production and runs the migrations first.
+
+## Data and privacy
+
+What we store and how to get it deleted is on the [/privacy](src/app/privacy/page.tsx) page. Movie and series data come from TMDB. Its API terms require the attribution in the footer ("This product uses the TMDB API but is not endorsed or certified by TMDB"); keep it.
