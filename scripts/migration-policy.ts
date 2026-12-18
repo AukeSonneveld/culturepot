@@ -1,4 +1,4 @@
-type Env = { VERCEL_ENV?: string; MIGRATE_PREVIEWS?: string };
+type Env = Record<string, string | undefined>;
 
 /**
  * Whether a build migrates the database. Production always does. A preview only
@@ -20,9 +20,6 @@ export function migrationDecision(env: Env): { migrate: boolean; reason: string 
 }
 
 /** Migrations bypass Neon's pooler: DATABASE_URL_UNPOOLED when set, else DATABASE_URL. */
-export function migrationDatabaseUrl(env: {
-  DATABASE_URL?: string;
-  DATABASE_URL_UNPOOLED?: string;
-}): string | undefined {
+export function migrationDatabaseUrl(env: Env): string | undefined {
   return env.DATABASE_URL_UNPOOLED || env.DATABASE_URL || undefined;
 }
