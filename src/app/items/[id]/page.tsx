@@ -102,43 +102,10 @@ export default async function ItemPage({ params }: PageProps<"/items/[id]">) {
                 people={stats.wants}
               />
             </div>
-          </div>
 
-          <RecordPanel itemId={item.id} category={item.category} record={stats.viewer} />
-        </div>
-
-        {(canEditRestaurant || viewer.isAdmin) && (
-          <div className={styles.manage}>
-            {canEditRestaurant && (
-              <details className={`${ui.disclosure} ${styles.manageBox}`}>
-                <summary className={ui.btnOutline}>Edit restaurant</summary>
-                <ActionForm action={editRestaurantAction} className={styles.editForm} closeDetailsOnSuccess>
-                  <input type="hidden" name="itemId" value={item.id} />
-                  <label className={ui.field}>
-                    Name
-                    <input className={ui.input} name="title" defaultValue={item.title} required maxLength={200} />
-                  </label>
-                  <label className={ui.field}>
-                    City
-                    <input className={ui.input} name="city" defaultValue={item.city ?? ""} maxLength={100} />
-                  </label>
-                  <label className={ui.field}>
-                    Google Maps link (optional)
-                    <input className={ui.input} name="mapsUrl" type="url" defaultValue={item.mapsUrl ?? ""} maxLength={2000} />
-                  </label>
-                  <label className={ui.field}>
-                    Description (optional)
-                    <textarea className={ui.textarea} name="description" defaultValue={item.description ?? ""} maxLength={2000} />
-                  </label>
-                  <button type="submit" className={ui.btnDark}>
-                    Save
-                  </button>
-                </ActionForm>
-              </details>
-            )}
             {viewer.isAdmin && (
-              <details className={`${ui.disclosure} ${styles.manageBox}`}>
-                <summary className={`${ui.btnOutline} ${ui.danger}`}>Remove from {viewer.community.name}</summary>
+              <details className={`${ui.disclosure} ${styles.adminRemove}`}>
+                <summary className={ui.btnLink}>Remove from {viewer.community.name}…</summary>
                 <ActionForm action={removeItemAction} className={ui.confirmBox}>
                   <input type="hidden" name="itemId" value={item.id} />
                   <span>
@@ -150,6 +117,38 @@ export default async function ItemPage({ params }: PageProps<"/items/[id]">) {
                 </ActionForm>
               </details>
             )}
+          </div>
+
+          <RecordPanel itemId={item.id} category={item.category} record={stats.viewer} />
+        </div>
+
+        {canEditRestaurant && (
+          <div className={styles.manage}>
+            <details className={`${ui.disclosure} ${styles.manageBox}`}>
+              <summary className={ui.btnOutline}>Edit restaurant</summary>
+              <ActionForm action={editRestaurantAction} className={styles.editForm} closeDetailsOnSuccess>
+                <input type="hidden" name="itemId" value={item.id} />
+                <label className={ui.field}>
+                  Name
+                  <input className={ui.input} name="title" defaultValue={item.title} required maxLength={200} />
+                </label>
+                <label className={ui.field}>
+                  City
+                  <input className={ui.input} name="city" defaultValue={item.city ?? ""} maxLength={100} />
+                </label>
+                <label className={ui.field}>
+                  Google Maps link (optional)
+                  <input className={ui.input} name="mapsUrl" type="url" defaultValue={item.mapsUrl ?? ""} maxLength={2000} />
+                </label>
+                <label className={ui.field}>
+                  Description (optional)
+                  <textarea className={ui.textarea} name="description" defaultValue={item.description ?? ""} maxLength={2000} />
+                </label>
+                <button type="submit" className={ui.btnDark}>
+                  Save
+                </button>
+              </ActionForm>
+            </details>
           </div>
         )}
 

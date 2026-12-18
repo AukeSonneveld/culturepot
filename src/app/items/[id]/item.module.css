@@ -308,6 +308,20 @@
 
 /* Admin / restaurant edit */
 
+/* Admin only, and rarely used: a quiet text button at the end of the details. */
+.adminRemove {
+  margin-top: 4px;
+}
+
+.adminRemove > summary {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.adminRemove[open] {
+  max-width: 560px;
+}
+
 .manage {
   display: flex;
   flex-wrap: wrap;
