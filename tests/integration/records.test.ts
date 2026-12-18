@@ -3,7 +3,17 @@ import { expect, it } from "vitest";
 import { activityLog, communityItems, items, records } from "@/db/schema";
 import { InvalidError, NotFoundError, NotMemberError } from "@/server/errors";
 import { removeItemFromCommunity } from "@/server/items";
-import { addItem, clearRecord, getRecord, setRating, setReaction, setStatus } from "@/server/records";
+import {
+  addItem,
+  clearRecord,
+  getRecord,
+  setRating,
+  setReaction,
+  setStatus,
+  setWantIfNoRecord,
+  toggleRating,
+  toggleReaction,
+} from "@/server/records";
 import {
   activityTypes,
   addMember,
@@ -94,6 +104,53 @@ describeDb("records", () => {
       before: { status: "want", reaction: null, rating: null },
       after: { status: "done", reaction: "like", rating: null },
     });
+  });
+});
+
+describeDb("quick want and toggles", () => {
+  it("quick want creates a want record but never changes an existing one", async () => {
+    const { community, ben, item } = await setup();
+    const on = { communityId: community.id, itemId: item.id };
+    expect(await setWantIfNoRecord(db, ben.id, on)).toMatchObject({ status: "want" });
+
+    await setRating(db, ben.id, { ...on, rating: 8 });
+    const before = (await activityTypes(db)).length;
+    expect(await setWantIfNoRecord(db, ben.id, on)).toMatchObject({ status: "done", rating: 8 });
+    expect((await activityTypes(db)).length).toBe(before);
+  });
+
+  it("pressing the current like or rating clears it; another value replaces it", async () => {
+    const { community, ben, item } = await setup();
+    const on = { communityId: community.id, itemId: item.id };
+    expect(await toggleReaction(db, ben.id, { ...on, reaction: "like" })).toMatchObject({ reaction: "like" });
+    expect(await toggleReaction(db, ben.id, { ...on, reaction: "dislike" })).toMatchObject({ reaction: "dislike" });
+    expect(await toggleReaction(db, ben.id, { ...on, reaction: "dislike" })).toMatchObject({ reaction: null });
+
+    expect(await toggleRating(db, ben.id, { ...on, rating: 6 })).toMatchObject({ rating: 6 });
+    expect(await toggleRating(db, ben.id, { ...on, rating: 9 })).toMatchObject({ rating: 9 });
+    expect(await toggleRating(db, ben.id, { ...on, rating: 9 })).toMatchObject({ status: "done", rating: null });
+    await expect(toggleRating(db, ben.id, { ...on, rating: Number.NaN })).rejects.toThrow(InvalidError);
+  });
+
+  it("parallel presses see each other's result", async () => {
+    const { community, anna, ben } = await setup();
+    // The race needs the calls to overlap, which one round doesn't always manage.
+    for (let round = 0; round < 10; round++) {
+      const item = await makeItem(db, anna.id, `Toggled ${round}`);
+      const on = { communityId: community.id, itemId: item.id };
+      // Two presses of like: on, then off, whichever runs first.
+      await Promise.all([
+        toggleReaction(db, ben.id, { ...on, reaction: "like" }),
+        toggleReaction(db, ben.id, { ...on, reaction: "like" }),
+      ]);
+      expect(await getRecord(db, ben.id, item.id)).toMatchObject({ reaction: null });
+
+      // A quick want racing a rating never turns the rated record back into want.
+      const fresh = await makeItem(db, anna.id, `Rated ${round}`);
+      const onFresh = { communityId: community.id, itemId: fresh.id };
+      await Promise.all([setRating(db, ben.id, { ...onFresh, rating: 7 }), setWantIfNoRecord(db, ben.id, onFresh)]);
+      expect(await getRecord(db, ben.id, fresh.id)).toMatchObject({ status: "done", rating: 7 });
+    }
   });
 });
 

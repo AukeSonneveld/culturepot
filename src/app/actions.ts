@@ -15,7 +15,7 @@ import { InvalidError } from "@/server/errors";
 import { getExternalClient } from "@/server/external";
 import { type RestaurantMatch, editRestaurant, findRestaurantsByName, removeItemFromCommunity } from "@/server/items";
 import { makeAdmin, removeMember } from "@/server/memberships";
-import { addItem, clearRecord, getRecord, setRating, setReaction, setStatus } from "@/server/records";
+import { addItem, clearRecord, setStatus, setWantIfNoRecord, toggleRating, toggleReaction } from "@/server/records";
 import { RESTAURANT_MAX_LENGTH, parseId } from "@/server/rules";
 import { type Viewer, getViewer } from "@/server/viewer";
 
@@ -72,11 +72,7 @@ export async function signOutAction() {
 export async function quickWant(_state: ActionState, formData: FormData): Promise<ActionState> {
   const viewer = await getViewer();
   return attempt(async () => {
-    const db = getDb();
-    const target = recordTarget(viewer, formData);
-    if (!(await getRecord(db, viewer.user.id, target.itemId))) {
-      await setStatus(db, viewer.user.id, { ...target, status: "want" });
-    }
+    await setWantIfNoRecord(getDb(), viewer.user.id, recordTarget(viewer, formData));
     refresh();
   });
 }
@@ -92,15 +88,13 @@ export async function changeRecord(_state: ActionState, formData: FormData): Pro
     const target = recordTarget(viewer, formData);
     const actor = viewer.user.id;
     const op = text(formData, "op");
-    const current = await getRecord(db, actor, target.itemId);
 
     if (op === "want" || op === "done") {
       await setStatus(db, actor, { ...target, status: op });
     } else if (op === "like" || op === "dislike") {
-      await setReaction(db, actor, { ...target, reaction: current?.reaction === op ? null : op });
+      await toggleReaction(db, actor, { ...target, reaction: op });
     } else if (op.startsWith("rate:")) {
-      const rating = Number(op.slice("rate:".length));
-      await setRating(db, actor, { ...target, rating: current?.rating === rating ? null : rating });
+      await toggleRating(db, actor, { ...target, rating: Number(op.slice("rate:".length)) });
     } else if (op === "clear") {
       await clearRecord(db, actor, target);
     } else {
