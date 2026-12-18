@@ -1,0 +1,514 @@
+.main {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 28px 24px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.back {
+  font-size: 14px;
+  font-weight: 500;
+  color: rgba(41, 6, 27, 0.72);
+  text-decoration: none;
+  align-self: flex-start;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px;
+  align-items: flex-start;
+}
+
+.info {
+  flex: 999 1 420px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 48px;
+  line-height: 1.02;
+  letter-spacing: 0.01em;
+  overflow-wrap: anywhere;
+}
+
+.details {
+  margin: 0;
+  font-size: 15px;
+  color: rgba(41, 6, 27, 0.72);
+}
+
+.mapsLink {
+  font-weight: 700;
+  color: var(--wine);
+}
+
+.description {
+  margin: 0;
+  max-width: 560px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: rgba(41, 6, 27, 0.85);
+  white-space: pre-line;
+}
+
+.added {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.added a {
+  color: inherit;
+  font-weight: 700;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.statCard {
+  background: var(--card);
+  border: 1px solid rgba(41, 6, 27, 0.12);
+  border-radius: 16px;
+  min-width: 150px;
+}
+
+.statCard > summary {
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-radius: 16px;
+}
+
+.statCard > summary:hover {
+  background: var(--ground);
+}
+
+.statBig {
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.statSub {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.statLabel {
+  font-size: 13px;
+  color: rgba(41, 6, 27, 0.72);
+}
+
+.people {
+  list-style: none;
+  margin: 0;
+  padding: 0 18px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.people a {
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.note {
+  color: rgba(41, 6, 27, 0.72);
+}
+
+.nobody {
+  margin: 0;
+  padding: 0 18px 14px;
+  font-size: 14px;
+  color: rgba(41, 6, 27, 0.72);
+}
+
+/* Your record */
+
+.panel {
+  flex: 1 1 300px;
+  background: var(--card);
+  border: 1px solid rgba(41, 6, 27, 0.12);
+  border-radius: 20px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.panelTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.panelForm {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.segmented {
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  background: var(--ground);
+  border-radius: 14px;
+}
+
+.segmented button {
+  flex: 1;
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 10px;
+  border-radius: 10px;
+  border: 0;
+  background: transparent;
+  color: var(--wine);
+}
+
+.segmented button[aria-pressed="true"] {
+  background: var(--wine);
+  color: var(--cream);
+}
+
+.reactions {
+  display: flex;
+  gap: 8px;
+}
+
+.reactions button {
+  flex: 1;
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(41, 6, 27, 0.2);
+  background: var(--card);
+  color: var(--wine);
+}
+
+.reactions button[aria-pressed="true"] {
+  background: var(--lavender);
+  font-weight: 700;
+}
+
+.ratingBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ratingHead {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: rgba(41, 6, 27, 0.72);
+}
+
+.ratingHead b {
+  color: var(--wine);
+}
+
+.stars {
+  display: flex;
+  gap: 2px;
+}
+
+.star {
+  position: relative;
+  display: inline-block;
+  width: 40px;
+  height: 44px;
+}
+
+.starGlyph {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36px;
+  line-height: 1;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  pointer-events: none;
+}
+
+/* background-image, not the shorthand: the shorthand would reset background-clip. */
+.full {
+  background-image: linear-gradient(var(--orange), var(--orange));
+}
+
+.half {
+  background-image: linear-gradient(90deg, var(--orange) 50%, rgba(41, 6, 27, 0.18) 50%);
+}
+
+.emptyStar {
+  background-image: linear-gradient(rgba(41, 6, 27, 0.18), rgba(41, 6, 27, 0.18));
+}
+
+.starLeft,
+.starRight {
+  position: absolute;
+  top: 0;
+  width: 50%;
+  height: 100%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.starLeft {
+  left: 0;
+}
+
+.starRight {
+  right: 0;
+}
+
+.starLeft:hover,
+.starRight:hover {
+  background: rgba(255, 95, 63, 0.12);
+}
+
+.clear {
+  align-self: flex-start;
+}
+
+.panelNote {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+/* Admin / restaurant edit */
+
+.manage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.manageBox[open] {
+  flex: 1 1 100%;
+  max-width: 560px;
+}
+
+.editForm {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 20px;
+}
+
+.editForm button[type="submit"] {
+  align-self: flex-start;
+}
+
+/* Comments */
+
+.comments {
+  max-width: 760px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.commentsTitle {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.newComment {
+  background: var(--card);
+  border: 1px solid rgba(41, 6, 27, 0.12);
+  border-radius: 16px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.newComment textarea {
+  border: 0;
+  resize: vertical;
+  font: inherit;
+  font-size: 15px;
+  color: var(--wine);
+  padding: 4px;
+  background: transparent;
+}
+
+.newComment textarea:focus-visible {
+  outline-offset: 4px;
+}
+
+.newComment button {
+  align-self: flex-end;
+}
+
+.thread {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px 18px;
+}
+
+.comment,
+.reply {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.replies {
+  margin-left: 42px;
+  padding-left: 14px;
+  border-left: 2px solid var(--lavender);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.commentHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.author {
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.reply .author {
+  font-size: 14px;
+}
+
+.badge {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--lavender);
+}
+
+.when {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.commentBody {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: rgba(41, 6, 27, 0.88);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.reply .commentBody {
+  font-size: 14px;
+}
+
+.deleted {
+  margin: 0;
+  font-size: 14px;
+  font-style: italic;
+  color: var(--muted);
+}
+
+.commentActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: flex-start;
+}
+
+.commentActions details[open] {
+  flex: 1 1 100%;
+}
+
+.inlineForm {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.inlineForm button[type="submit"] {
+  align-self: flex-start;
+}
+
+@media (max-width: 640px) {
+  .main {
+    padding: 16px 16px 40px;
+    gap: 20px;
+  }
+
+  .top {
+    gap: 20px;
+  }
+
+  .title {
+    font-size: 34px;
+  }
+
+  .statCard {
+    min-width: 0;
+    flex: 1 1 100px;
+  }
+
+  .statCard > summary {
+    padding: 12px 14px;
+  }
+
+  .statBig {
+    font-size: 22px;
+  }
+
+  .statLabel {
+    font-size: 12px;
+  }
+
+  .replies {
+    margin-left: 8px;
+  }
+}
