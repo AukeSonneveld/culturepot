@@ -2,7 +2,13 @@ import { and, eq } from "drizzle-orm";
 import type { Db } from "@/db";
 import { type ActivityType, type Item, type ItemRecord, type Reaction, type RecordStatus, records } from "@/db/schema";
 import { logActivity } from "./activity";
-import { type CreateItemInput, createItem, ensureCommunityItems, requireItemInCommunity } from "./items";
+import {
+  type CreateItemInput,
+  ensureCommunityItems,
+  requireItemInCommunity,
+  showAddedItem,
+  upsertCatalogItem,
+} from "./items";
 import { requireMember } from "./memberships";
 import { type RecordChange, type RecordState, applyRecordChange, isSameRecord } from "./rules";
 
@@ -32,52 +38,67 @@ async function changeRecord(
   change: RecordChange,
   type: ActivityType,
 ): Promise<ItemRecord | null> {
-  const { itemId } = target;
   return db.transaction(async (tx) => {
     await requireRecordTarget(tx, actorId, target);
-
-    const lockRecord = async () => {
-      const [row] = await tx
-        .select()
-        .from(records)
-        .where(and(eq(records.userId, actorId), eq(records.itemId, itemId)))
-        .for("update");
-      return row ?? null;
-    };
-    const now = new Date();
-    let current = await lockRecord();
-
-    if (!current) {
-      const first = applyRecordChange(null, change, now);
-      if (!first) return null;
-      // Parallel first changes: one insert wins, the others wait for it and then update its row.
-      const [inserted] = await tx
-        .insert(records)
-        .values({ ...first, userId: actorId, itemId, createdAt: now, updatedAt: now })
-        .onConflictDoNothing({ target: [records.userId, records.itemId] })
-        .returning();
-      if (inserted) {
-        await logChange(tx, actorId, itemId, type, null, first);
-        return inserted;
-      }
-      current = await lockRecord();
-      if (!current) throw new Error("The record was created and deleted concurrently");
-    }
-
-    const next = applyRecordChange(current, change, now);
-    if (!next || isSameRecord(current, next)) return current;
-    const [saved] = await tx
-      .update(records)
-      .set({ ...next, updatedAt: now })
-      .where(eq(records.id, current.id))
-      .returning();
-    await logChange(tx, actorId, itemId, type, current, next);
-    return saved;
+    const { record, changed } = await writeRecord(tx, actorId, target.itemId, change, type);
+    if (changed) await showRecordedItem(tx, actorId, target.itemId);
+    return record;
   });
 }
 
-/** Logs a record change and shows the item in the actor's communities. */
-async function logChange(
+/**
+ * Applies the change to the actor's record with its row locked (or just inserted),
+ * and logs it. Lock order, wherever a transaction touches both: the record row
+ * first, then community_items. changeRecord and addItem both follow it, so they
+ * can't deadlock each other.
+ */
+async function writeRecord(
+  tx: Db,
+  actorId: string,
+  itemId: string,
+  change: RecordChange,
+  type: ActivityType,
+): Promise<{ record: ItemRecord | null; changed: boolean }> {
+  const lockRecord = async () => {
+    const [row] = await tx
+      .select()
+      .from(records)
+      .where(and(eq(records.userId, actorId), eq(records.itemId, itemId)))
+      .for("update");
+    return row ?? null;
+  };
+  const now = new Date();
+  let current = await lockRecord();
+
+  if (!current) {
+    const first = applyRecordChange(null, change, now);
+    if (!first) return { record: null, changed: false };
+    // Parallel first changes: one insert wins, the others wait for it and then update its row.
+    const [inserted] = await tx
+      .insert(records)
+      .values({ ...first, userId: actorId, itemId, createdAt: now, updatedAt: now })
+      .onConflictDoNothing({ target: [records.userId, records.itemId] })
+      .returning();
+    if (inserted) {
+      await logRecordChange(tx, actorId, itemId, type, null, first);
+      return { record: inserted, changed: true };
+    }
+    current = await lockRecord();
+    if (!current) throw new Error("The record was created and deleted concurrently");
+  }
+
+  const next = applyRecordChange(current, change, now);
+  if (!next || isSameRecord(current, next)) return { record: current, changed: false };
+  const [saved] = await tx
+    .update(records)
+    .set({ ...next, updatedAt: now })
+    .where(eq(records.id, current.id))
+    .returning();
+  await logRecordChange(tx, actorId, itemId, type, current, next);
+  return { record: saved, changed: true };
+}
+
+function logRecordChange(
   tx: Db,
   actorId: string,
   itemId: string,
@@ -85,7 +106,11 @@ async function logChange(
   before: RecordState | null,
   after: RecordState,
 ) {
-  await logActivity(tx, { actorId, type, itemId, data: { before: snapshot(before), after: snapshot(after) } });
+  return logActivity(tx, { actorId, type, itemId, data: { before: snapshot(before), after: snapshot(after) } });
+}
+
+/** Shows a recorded item in the actor's communities where it wasn't yet. */
+async function showRecordedItem(tx: Db, actorId: string, itemId: string) {
   const appearedIn = await ensureCommunityItems(tx, actorId, itemId);
   await logActivity(
     tx,
@@ -145,8 +170,9 @@ export async function clearRecord(db: Db, actorId: string, input: RecordTarget):
 }
 
 /**
- * Adds an item (see createItem) and, if given, the actor's status for it from
- * this community, in one transaction: if the status fails, nothing is added.
+ * Adds an item (see createItem) and, if given, the actor's status for it, in one
+ * transaction: if the status fails, nothing is added. The actor must be an active
+ * member of the community.
  */
 export async function addItem(
   db: Db,
@@ -154,10 +180,13 @@ export async function addItem(
   input: { communityId: string; item: CreateItemInput; status?: RecordStatus | null },
 ): Promise<{ item: Item; created: boolean }> {
   return db.transaction(async (tx) => {
-    const result = await createItem(tx, actorId, input.item);
+    await requireMember(tx, actorId, input.communityId);
+    const result = await upsertCatalogItem(tx, actorId, input.item);
+    // The record before community_items: writeRecord's lock order.
     if (input.status) {
-      await setStatus(tx, actorId, { communityId: input.communityId, itemId: result.item.id, status: input.status });
+      await writeRecord(tx, actorId, result.item.id, { kind: "status", status: input.status }, "record_status");
     }
+    await showAddedItem(tx, actorId, result);
     return result;
   });
 }

@@ -61,6 +61,19 @@ export async function createItem(
   actorId: string,
   input: CreateItemInput,
 ): Promise<{ item: Item; created: boolean }> {
+  return db.transaction(async (tx) => {
+    const result = await upsertCatalogItem(tx, actorId, input);
+    await showAddedItem(tx, actorId, result);
+    return result;
+  });
+}
+
+/** createItem's first half: the catalog row only (touches no community_items). */
+export async function upsertCatalogItem(
+  db: Db,
+  actorId: string,
+  input: CreateItemInput,
+): Promise<{ item: Item; created: boolean }> {
   const values =
     input.category === "restaurant"
       ? {
@@ -83,40 +96,44 @@ export async function createItem(
           createdBy: actorId,
         });
 
-  return db.transaction(async (tx) => {
-    const [inserted] = await tx
-      .insert(items)
-      .values(values)
-      .onConflictDoNothing({ target: [items.source, items.externalId] })
-      .returning();
-    const item =
-      inserted ??
-      (
-        await tx
-          .select()
-          .from(items)
-          .where(and(eq(items.source, values.source), eq(items.externalId, values.externalId!)))
-      )[0];
-    const created = Boolean(inserted);
+  const [inserted] = await db
+    .insert(items)
+    .values(values)
+    .onConflictDoNothing({ target: [items.source, items.externalId] })
+    .returning();
+  const item =
+    inserted ??
+    (
+      await db
+        .select()
+        .from(items)
+        .where(and(eq(items.source, values.source), eq(items.externalId, values.externalId!)))
+    )[0];
+  return { item, created: Boolean(inserted) };
+}
 
-    const appearedIn = await ensureCommunityItems(tx, actorId, item.id);
-    const data = { created, category: item.category, title: item.title };
-    if (appearedIn.length > 0) {
-      await logActivity(
-        tx,
-        appearedIn.map((communityId) => ({
-          actorId,
-          type: "item_added" as const,
-          communityId,
-          itemId: item.id,
-          data,
-        })),
-      );
-    } else if (created) {
-      await logActivity(tx, { actorId, type: "item_added", itemId: item.id, data });
-    }
-    return { item, created };
-  });
+/** createItem's second half: shows the item in the actor's communities and logs it as added. */
+export async function showAddedItem(
+  db: Db,
+  actorId: string,
+  { item, created }: { item: Item; created: boolean },
+): Promise<void> {
+  const appearedIn = await ensureCommunityItems(db, actorId, item.id);
+  const data = { created, category: item.category, title: item.title };
+  if (appearedIn.length > 0) {
+    await logActivity(
+      db,
+      appearedIn.map((communityId) => ({
+        actorId,
+        type: "item_added" as const,
+        communityId,
+        itemId: item.id,
+        data,
+      })),
+    );
+  } else if (created) {
+    await logActivity(db, { actorId, type: "item_added", itemId: item.id, data });
+  }
 }
 
 export async function getItem(db: Db, itemId: string): Promise<Item | null> {

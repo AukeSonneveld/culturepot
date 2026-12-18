@@ -194,4 +194,33 @@ describeDb("addItem", () => {
     expect(await db.select().from(items).where(eq(items.externalId, "OL1W"))).toEqual([]);
     expect(await activityTypes(db)).toEqual(activityBefore);
   });
+
+  it("a non-member can't add, even without a status", async () => {
+    const { community, ben } = await setup();
+    const outsider = await makeUser(db, "Outsider");
+    const activityBefore = await activityTypes(db);
+    await expect(addItem(db, outsider.id, { communityId: community.id, item: book })).rejects.toThrow(NotMemberError);
+    await markRemoved(db, community.id, ben.id);
+    await expect(addItem(db, ben.id, { communityId: community.id, item: book })).rejects.toThrow(NotMemberError);
+    expect(await db.select().from(items).where(eq(items.externalId, "OL1W"))).toEqual([]);
+    expect(await activityTypes(db)).toEqual(activityBefore);
+  });
+
+  it("doesn't deadlock with a record change on the same item", async () => {
+    const { community, anna, ben } = await setup();
+    // The deadlock needs the calls to overlap, which one round doesn't always manage.
+    for (let round = 0; round < 10; round++) {
+      const item = await makeItem(db, anna.id, `Shared ${round}`, "book");
+      await setStatus(db, ben.id, { communityId: community.id, itemId: item.id, status: "want" });
+      const again = { ...book, externalId: item.externalId!, title: item.title };
+      const results = await Promise.allSettled([
+        addItem(db, ben.id, { communityId: community.id, item: again, status: "done" }),
+        setRating(db, ben.id, { communityId: community.id, itemId: item.id, rating: 8 }),
+      ]);
+      expect(results.map((r) => (r.status === "rejected" ? String(r.reason) : r.status))).toEqual([
+        "fulfilled",
+        "fulfilled",
+      ]);
+    }
+  });
 });
