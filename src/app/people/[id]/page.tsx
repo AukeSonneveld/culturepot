@@ -13,15 +13,15 @@ import { monthYear, recordLabel } from "@/lib/format";
 import { getMembership } from "@/server/memberships";
 import { type ProfileEntry, getProfileLists } from "@/server/ranking";
 import { getUserById } from "@/server/users";
+import { isUuid } from "@/server/rules";
 import { getViewer } from "@/server/viewer";
 import styles from "./profile.module.css";
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 async function loadPerson(id: string): Promise<User> {
   const viewer = await getViewer();
-  if (!UUID.test(id)) notFound();
+  if (!isUuid(id)) notFound();
   const db = getDb();
   const [person, membership] = await Promise.all([getUserById(db, id), getMembership(db, id, viewer.community.id)]);
   // Only people who are (or were) in the viewer's community.

@@ -16,12 +16,16 @@ import { getExternalClient } from "@/server/external";
 import { createItem, editRestaurant, removeItemFromCommunity } from "@/server/items";
 import { makeAdmin, removeMember } from "@/server/memberships";
 import { clearRecord, getRecord, setRating, setReaction, setStatus } from "@/server/records";
+import { parseId } from "@/server/rules";
 import { type Viewer, getViewer } from "@/server/viewer";
 
 const text = (formData: FormData, key: string) => {
   const value = formData.get(key);
   return typeof value === "string" ? value : "";
 };
+
+/** A UUID field; NotFoundError (shown inline) for anything else. */
+const id = (formData: FormData, key: string) => parseId(text(formData, key));
 
 /** Runs a mutation, turning expected errors into a message for the form. */
 async function attempt(fn: () => Promise<void>): Promise<ActionState> {
@@ -42,7 +46,7 @@ function refresh() {
 /** The item a form is about, in the viewer's community. */
 const recordTarget = (viewer: Viewer, formData: FormData) => ({
   communityId: viewer.community.id,
-  itemId: text(formData, "itemId"),
+  itemId: id(formData, "itemId"),
 });
 
 // ---------------------------------------------------------------------------
@@ -114,9 +118,9 @@ export async function addCommentAction(_state: ActionState, formData: FormData):
   return attempt(async () => {
     await addComment(getDb(), viewer.user.id, {
       communityId: viewer.community.id,
-      itemId: text(formData, "itemId"),
+      itemId: id(formData, "itemId"),
       body: text(formData, "body"),
-      parentId: text(formData, "parentId") || null,
+      parentId: text(formData, "parentId") ? id(formData, "parentId") : null,
     });
     refresh();
   });
@@ -126,7 +130,7 @@ export async function editCommentAction(_state: ActionState, formData: FormData)
   const viewer = await getViewer();
   return attempt(async () => {
     await editComment(getDb(), viewer.user.id, {
-      commentId: text(formData, "commentId"),
+      commentId: id(formData, "commentId"),
       body: text(formData, "body"),
     });
     refresh();
@@ -136,7 +140,7 @@ export async function editCommentAction(_state: ActionState, formData: FormData)
 export async function deleteCommentAction(_state: ActionState, formData: FormData): Promise<ActionState> {
   const viewer = await getViewer();
   return attempt(async () => {
-    await deleteComment(getDb(), viewer.user.id, { commentId: text(formData, "commentId") });
+    await deleteComment(getDb(), viewer.user.id, { commentId: id(formData, "commentId") });
     refresh();
   });
 }
@@ -222,7 +226,7 @@ export async function removeMemberAction(_state: ActionState, formData: FormData
   const viewer = await getViewer();
   const userId = text(formData, "userId");
   const result = await attempt(async () => {
-    await removeMember(getDb(), viewer.user.id, { communityId: viewer.community.id, userId });
+    await removeMember(getDb(), viewer.user.id, { communityId: viewer.community.id, userId: parseId(userId) });
     refresh();
   });
   if (result?.ok && userId === viewer.user.id) redirect("/no-access");
@@ -232,7 +236,7 @@ export async function removeMemberAction(_state: ActionState, formData: FormData
 export async function makeAdminAction(_state: ActionState, formData: FormData): Promise<ActionState> {
   const viewer = await getViewer();
   return attempt(async () => {
-    await makeAdmin(getDb(), viewer.user.id, { communityId: viewer.community.id, userId: text(formData, "userId") });
+    await makeAdmin(getDb(), viewer.user.id, { communityId: viewer.community.id, userId: id(formData, "userId") });
     refresh();
   });
 }

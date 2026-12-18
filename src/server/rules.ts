@@ -3,6 +3,22 @@ import type { Reaction, RecordStatus } from "@/db/schema";
 import { ForbiddenError, InvalidError, NotFoundError } from "./errors";
 
 // ---------------------------------------------------------------------------
+// Ids
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Ids are UUIDs; Postgres rejects anything else with an error instead of "not found". */
+export function isUuid(value: string): boolean {
+  return UUID.test(value);
+}
+
+/** The id, or NotFoundError if it can't be one (checked before it reaches a query). */
+export function parseId(value: string): string {
+  if (!isUuid(value)) throw new NotFoundError("This doesn't exist (anymore)");
+  return value;
+}
+
+// ---------------------------------------------------------------------------
 // Records
 
 export type RecordState = {

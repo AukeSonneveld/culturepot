@@ -14,8 +14,10 @@ import {
   googleWorkspaceDomain,
   hotScore,
   hotWeight,
+  isUuid,
   isInPeriod,
   normalizeRestaurantInput,
+  parseId,
   parseAdminEmails,
   periodStart,
   tmdbExternalId,
@@ -293,5 +295,18 @@ describe("categories", () => {
     expect(CATEGORIES.map((c) => c.slug)).toEqual(["movies", "series", "books", "restaurants"]);
     expect(getCategoryBySlug("books")).toMatchObject({ wantLabel: "Want to read", doneLabel: "Read" });
     expect(getCategoryBySlug("restaurants")?.source).toBe("manual");
+  });
+});
+
+describe("ids", () => {
+  it("accepts UUIDs and rejects anything Postgres can't cast", () => {
+    const id = "507dbc03-430a-4183-958e-4a1629974b30";
+    expect(isUuid(id)).toBe(true);
+    expect(isUuid(id.toUpperCase())).toBe(true);
+    expect(parseId(id)).toBe(id);
+    for (const bad of ["", "abc", "1", `${id}x`, "507dbc03430a4183958e4a1629974b30", "' or 1=1"]) {
+      expect(isUuid(bad)).toBe(false);
+      expect(() => parseId(bad)).toThrow(NotFoundError);
+    }
   });
 });

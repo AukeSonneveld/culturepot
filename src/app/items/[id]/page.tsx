@@ -13,16 +13,16 @@ import { listComments } from "@/server/comments";
 import { getItemInCommunity } from "@/server/items";
 import { type PersonRef, getItemCommunityStats } from "@/server/ranking";
 import { getUserById } from "@/server/users";
+import { isUuid } from "@/server/rules";
 import { getViewer } from "@/server/viewer";
 import { Comments } from "./Comments";
 import { RecordPanel } from "./RecordPanel";
 import styles from "./item.module.css";
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 async function loadItem(id: string) {
   const viewer = await getViewer();
-  if (!UUID.test(id)) notFound();
+  if (!isUuid(id)) notFound();
   const item = await getItemInCommunity(getDb(), id, viewer.community.id);
   if (!item) notFound();
   return { viewer, item };
