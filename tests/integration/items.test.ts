@@ -6,7 +6,7 @@ import { ForbiddenError, InvalidError, NotFoundError, NotMemberError } from "@/s
 import {
   createItem,
   editRestaurant,
-  findItemsByExternalIds,
+  findItemsInCommunityByExternalIds,
   getItemInCommunity,
   removeItemFromCommunity,
 } from "@/server/items";
@@ -57,9 +57,25 @@ describeDb("createItem", () => {
     // A TV show with the same TMDB number is a different item.
     const tv = await createItem(db, anna.id, { ...dune, category: "series", externalId: "tv:693134" });
     expect(tv.created).toBe(true);
-    expect(
-      (await findItemsByExternalIds(db, "tmdb", ["movie:693134", "tv:693134", "tv:1"])).length,
-    ).toBe(2);
+  });
+
+  it("finds search results already shown in the community", async () => {
+    const { community, admin, anna } = await setup();
+    const shown = await createItem(db, anna.id, dune);
+    const removed = await createItem(db, anna.id, { ...dune, category: "series", externalId: "tv:1" });
+    await removeItemFromCommunity(db, admin.id, { communityId: community.id, itemId: removed.item.id });
+    const outsider = await makeUser(db, "Outsider");
+    await createItem(db, outsider.id, { ...dune, externalId: "movie:2" });
+
+    const found = await findItemsInCommunityByExternalIds(db, community.id, "tmdb", [
+      "movie:693134",
+      "tv:1",
+      "movie:2",
+      "movie:3",
+    ]);
+    expect(found.map((i) => i.id)).toEqual([shown.item.id]);
+    expect(await findItemsInCommunityByExternalIds(db, community.id, "openlibrary", ["movie:693134"])).toEqual([]);
+    expect(await findItemsInCommunityByExternalIds(db, community.id, "tmdb", [])).toEqual([]);
   });
 
   it("rejects inconsistent external items and nameless restaurants", async () => {

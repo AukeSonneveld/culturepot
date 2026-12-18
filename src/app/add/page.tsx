@@ -16,7 +16,7 @@ import {
   isExternalError,
   sourceName,
 } from "@/server/external";
-import { findItemsByExternalIds, getItemInCommunity } from "@/server/items";
+import { findItemsInCommunityByExternalIds } from "@/server/items";
 import { type Viewer, getViewer } from "@/server/viewer";
 import styles from "./add.module.css";
 
@@ -76,11 +76,9 @@ async function Search({ viewer, category, query }: { viewer: Viewer; category: C
       if (!isExternalError(e)) throw e;
       error = e.message;
     }
-    // Items already in the catalog; those shown in this community link to their page.
-    const db = getDb();
-    const existing = await findItemsByExternalIds(db, source, results.map((r) => r.externalId));
-    for (const item of existing) {
-      if (await getItemInCommunity(db, item.id, viewer.community.id)) inPot.set(item.externalId!, item.id);
+    const ids = results.map((r) => r.externalId);
+    for (const item of await findItemsInCommunityByExternalIds(getDb(), viewer.community.id, source, ids)) {
+      inPot.set(item.externalId!, item.id);
     }
   }
 

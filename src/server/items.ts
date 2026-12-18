@@ -155,17 +155,27 @@ export async function requireItemInCommunity(db: Db, itemId: string, communityId
   return item;
 }
 
-/** Existing items for search results, so the add page can link to them instead. */
-export async function findItemsByExternalIds(
+/** Search results already shown in the community, so the add page can link to them instead. */
+export async function findItemsInCommunityByExternalIds(
   db: Db,
+  communityId: string,
   source: Source,
   externalIds: string[],
 ): Promise<Item[]> {
   if (externalIds.length === 0) return [];
-  return db
-    .select()
+  const rows = await db
+    .select({ item: items })
     .from(items)
+    .innerJoin(
+      communityItems,
+      and(
+        eq(communityItems.itemId, items.id),
+        eq(communityItems.communityId, communityId),
+        isNull(communityItems.removedAt),
+      ),
+    )
     .where(and(eq(items.source, source), inArray(items.externalId, externalIds)));
+  return rows.map((r) => r.item);
 }
 
 export type RestaurantPatch = {
