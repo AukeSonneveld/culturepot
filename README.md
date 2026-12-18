@@ -57,6 +57,7 @@ You need Node 22 and Docker.
    ```
 3. Check the new SQL in `drizzle/`, then apply it locally with `npm run db:migrate`.
 4. Commit the migration with your change. Production deploys run the migrations before the build (see [Neon database](#c-neon-database) for previews).
+5. Make the migration work with the code that is live now. Production migrates before it builds, so the old code runs on the new schema while the deploy builds, and keeps doing so if the build fails. Add first, remove later: add a column or table in one deploy, and drop or rename the old one in a later deploy, once no live code uses it.
 
 For a data change (rows, not schema), write it as a custom migration so the journal stays consistent: `npm run db:generate -- --custom --name=<what>`, then fill in the generated SQL file.
 
@@ -187,7 +188,7 @@ Do this after the first push, and after CI has run once, so the "check" status s
 
 1. Open a PR. CI runs `npm run check`, and Vercel builds a preview with a link in the PR.
 2. Get it approved and merge.
-3. Vercel deploys `main` to production and runs the migrations first. If a migration fails, the deploy fails and the previous version stays live.
+3. Vercel deploys `main` to production: first the migrations, then `next build`. If a migration fails, the deploy fails and the previous version stays live. But if the migrations succeed and the build then fails, the previous version stays live **on the new schema**. So every migration must work with the code of the deploy before it (see [Changing the database schema](#changing-the-database-schema)).
 
 ## Data and privacy
 
