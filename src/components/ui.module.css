@@ -1,0 +1,181 @@
+.pageTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 44px;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  color: var(--wine);
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+
+.avatar {
+  flex: none;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: var(--wine);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.muted {
+  color: rgba(41, 6, 27, 0.72);
+}
+
+.error {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: #a3220b;
+}
+
+/* Buttons */
+
+.btnPrimary,
+.btnDark,
+.btnOutline,
+.btnLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  border: 0;
+}
+
+.btnPrimary {
+  background: var(--orange);
+  color: var(--wine);
+  font-size: 15px;
+  padding: 12px 20px;
+  border-radius: 18px;
+  box-shadow: 0 4px 0 0 var(--orange-shadow);
+  transition: transform 80ms, box-shadow 80ms;
+}
+
+.btnPrimary:active {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 0 var(--orange-shadow);
+}
+
+.small {
+  font-size: 13px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  box-shadow: 0 3px 0 0 var(--orange-shadow);
+}
+
+.btnDark {
+  background: var(--wine);
+  color: var(--cream);
+  font-size: 14px;
+  padding: 9px 18px;
+  border-radius: 14px;
+}
+
+.btnOutline {
+  background: var(--card);
+  color: var(--wine);
+  font-size: 13px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(41, 6, 27, 0.25);
+}
+
+.btnOutline:hover {
+  background: var(--ground);
+}
+
+.btnLink {
+  background: transparent;
+  color: rgba(41, 6, 27, 0.72);
+  font-size: 13px;
+  padding: 4px 0;
+}
+
+.btnLink:hover {
+  color: var(--wine);
+  text-decoration: underline;
+}
+
+.danger {
+  color: #a3220b;
+}
+
+.chip {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--lavender);
+  color: var(--wine);
+}
+
+/* Forms */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.input {
+  font: inherit;
+  font-weight: 400;
+  font-size: 16px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(41, 6, 27, 0.25);
+  color: var(--wine);
+  background: var(--card);
+  width: 100%;
+}
+
+.textarea {
+  composes: input;
+  resize: vertical;
+  min-height: 64px;
+}
+
+/* A <details> used as a no-JS disclosure: reply, edit, confirm. */
+.disclosure > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.confirmBox {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--ground);
+  font-size: 14px;
+}

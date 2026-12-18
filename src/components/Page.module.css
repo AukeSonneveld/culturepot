@@ -1,0 +1,56 @@
+/* Narrow single-column pages: privacy, no access, add, admin. */
+.narrow {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 36px 24px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 40px;
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+}
+
+.prose {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.prose h2 {
+  margin: 0 0 4px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.prose p,
+.prose ul {
+  margin: 0;
+}
+
+.prose ul {
+  padding-left: 20px;
+}
+
+.prose a {
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .narrow {
+    padding: 20px 16px 48px;
+  }
+
+  .title {
+    font-size: 32px;
+  }
+}

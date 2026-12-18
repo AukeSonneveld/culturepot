@@ -5,6 +5,8 @@ export type CategoryConfig = {
   /** URL segment, e.g. /movies. */
   slug: string;
   label: string;
+  /** One item, e.g. "Movie". */
+  noun: string;
   /** Call to action on the add page / buttons, e.g. "Add a movie". */
   singular: string;
   wantLabel: string;
@@ -17,6 +19,7 @@ export const CATEGORIES: readonly CategoryConfig[] = [
   {
     id: "movie",
     slug: "movies",
+    noun: "Movie",
     label: "Movies",
     singular: "Add a movie",
     wantLabel: "Want to watch",
@@ -26,6 +29,7 @@ export const CATEGORIES: readonly CategoryConfig[] = [
   {
     id: "series",
     slug: "series",
+    noun: "Series",
     label: "Series",
     singular: "Add a series",
     wantLabel: "Want to watch",
@@ -35,6 +39,7 @@ export const CATEGORIES: readonly CategoryConfig[] = [
   {
     id: "book",
     slug: "books",
+    noun: "Book",
     label: "Books",
     singular: "Add a book",
     wantLabel: "Want to read",
@@ -44,6 +49,7 @@ export const CATEGORIES: readonly CategoryConfig[] = [
   {
     id: "restaurant",
     slug: "restaurants",
+    noun: "Restaurant",
     label: "Restaurants",
     singular: "Add a restaurant",
     wantLabel: "Want to go",

@@ -37,3 +37,18 @@ body {
 a {
   color: inherit;
 }
+
+a:hover {
+  color: var(--wine-2);
+}
+
+:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 2px;
+}
+
+button:disabled,
+form[aria-busy="true"] button {
+  cursor: progress;
+  opacity: 0.7;
+}
