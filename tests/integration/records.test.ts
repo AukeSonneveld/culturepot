@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { activityLog, communityItems } from "@/db/schema";
+import { activityLog, communityItems, records } from "@/db/schema";
 import { InvalidError, NotFoundError } from "@/server/errors";
 import { removeItemFromCommunity } from "@/server/items";
 import { clearRecord, getRecord, setRating, setReaction, setStatus } from "@/server/records";
@@ -132,5 +132,22 @@ describeDb("community items", () => {
     expect(back.addedBy).toBe(ben.id);
     expect(back.firstSeenAt.getTime()).toBeGreaterThan(first.firstSeenAt.getTime());
     expect((await activityTypes(db)).slice(-2)).toEqual(["record_reaction", "item_added"]);
+  });
+});
+
+describeDb("concurrent changes", () => {
+  it("parallel first changes to a fresh item all succeed and leave one record", async () => {
+    const { anna, ben } = await setup();
+    // The race needs the calls to overlap, which one round doesn't always manage.
+    for (let round = 0; round < 10; round++) {
+      const item = await makeItem(db, anna.id, `Fresh ${round}`);
+      const results = await Promise.allSettled([
+        setStatus(db, ben.id, { itemId: item.id, status: "want" }),
+        setStatus(db, ben.id, { itemId: item.id, status: "done" }),
+        setStatus(db, ben.id, { itemId: item.id, status: "want" }),
+      ]);
+      expect(results.map((r) => r.status)).toEqual(["fulfilled", "fulfilled", "fulfilled"]);
+      expect(await db.select().from(records).where(eq(records.itemId, item.id))).toHaveLength(1);
+    }
   });
 });

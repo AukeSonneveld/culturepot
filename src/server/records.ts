@@ -35,41 +35,67 @@ async function changeRecord(
     const [item] = await tx.select({ id: items.id }).from(items).where(eq(items.id, itemId));
     if (!item) throw new NotFoundError("Item not found");
 
-    const [current] = await tx
-      .select()
-      .from(records)
-      .where(and(eq(records.userId, actorId), eq(records.itemId, itemId)))
-      .for("update");
+    const lockRecord = async () => {
+      const [row] = await tx
+        .select()
+        .from(records)
+        .where(and(eq(records.userId, actorId), eq(records.itemId, itemId)))
+        .for("update");
+      return row ?? null;
+    };
     const now = new Date();
-    const next = applyRecordChange(current ?? null, change, now);
-    if (!next || isSameRecord(current ?? null, next)) return current ?? null;
+    let current = await lockRecord();
 
-    const [saved] = current
-      ? await tx.update(records).set({ ...next, updatedAt: now }).where(eq(records.id, current.id)).returning()
-      : await tx
-          .insert(records)
-          .values({ ...next, userId: actorId, itemId, createdAt: now, updatedAt: now })
-          .returning();
+    if (!current) {
+      const first = applyRecordChange(null, change, now);
+      if (!first) return null;
+      // Parallel first changes: one insert wins, the others wait for it and then update its row.
+      const [inserted] = await tx
+        .insert(records)
+        .values({ ...first, userId: actorId, itemId, createdAt: now, updatedAt: now })
+        .onConflictDoNothing({ target: [records.userId, records.itemId] })
+        .returning();
+      if (inserted) {
+        await logChange(tx, actorId, itemId, type, null, first);
+        return inserted;
+      }
+      current = await lockRecord();
+      if (!current) throw new Error("The record was created and deleted concurrently");
+    }
 
-    await logActivity(tx, {
-      actorId,
-      type,
-      itemId,
-      data: { before: snapshot(current ?? null), after: snapshot(next) },
-    });
-    const appearedIn = await ensureCommunityItems(tx, actorId, itemId);
-    await logActivity(
-      tx,
-      appearedIn.map((communityId) => ({
-        actorId,
-        type: "item_added" as const,
-        communityId,
-        itemId,
-        data: { created: false, via: "record" },
-      })),
-    );
+    const next = applyRecordChange(current, change, now);
+    if (!next || isSameRecord(current, next)) return current;
+    const [saved] = await tx
+      .update(records)
+      .set({ ...next, updatedAt: now })
+      .where(eq(records.id, current.id))
+      .returning();
+    await logChange(tx, actorId, itemId, type, current, next);
     return saved;
   });
+}
+
+/** Logs a record change and shows the item in the actor's communities. */
+async function logChange(
+  tx: Db,
+  actorId: string,
+  itemId: string,
+  type: ActivityType,
+  before: RecordState | null,
+  after: RecordState,
+) {
+  await logActivity(tx, { actorId, type, itemId, data: { before: snapshot(before), after: snapshot(after) } });
+  const appearedIn = await ensureCommunityItems(tx, actorId, itemId);
+  await logActivity(
+    tx,
+    appearedIn.map((communityId) => ({
+      actorId,
+      type: "item_added" as const,
+      communityId,
+      itemId,
+      data: { created: false, via: "record" },
+    })),
+  );
 }
 
 /** Want / done. Switching to want clears reaction and rating. */

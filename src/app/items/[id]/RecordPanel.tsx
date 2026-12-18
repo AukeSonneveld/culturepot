@@ -1,4 +1,5 @@
 import { changeRecord } from "@/app/actions";
+import { ActionForm } from "@/components/ActionForm";
 import ui from "@/components/ui.module.css";
 import type { Category } from "@/db/schema";
 import { getCategory } from "@/lib/categories";
@@ -7,7 +8,7 @@ import styles from "./item.module.css";
 
 /**
  * The viewer's status, reaction and rating. One form; each button submits its own
- * `op`, so it works without JavaScript. The server toggles (pressing the current
+ * `op`. The server toggles (pressing the current
  * like or rating clears it).
  */
 export function RecordPanel({
@@ -26,7 +27,7 @@ export function RecordPanel({
       <h2 id="you-title" className={styles.panelTitle}>
         You
       </h2>
-      <form action={changeRecord} className={styles.panelForm}>
+      <ActionForm action={changeRecord} className={styles.panelForm}>
         <input type="hidden" name="itemId" value={itemId} />
         <div className={styles.segmented} role="group" aria-label="Status">
           <button type="submit" name="op" value="want" aria-pressed={record?.status === "want"}>
@@ -81,7 +82,7 @@ export function RecordPanel({
             Clear my record
           </button>
         )}
-      </form>
+      </ActionForm>
       <p className={styles.panelNote}>Your status, like and rating show in every community you&apos;re in.</p>
     </section>
   );

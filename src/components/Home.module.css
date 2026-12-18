@@ -224,6 +224,19 @@
   white-space: nowrap;
 }
 
+.quickWantForm {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  max-width: 220px;
+  text-align: right;
+}
+
+.quickWantForm p {
+  font-size: 12px;
+}
+
 .empty {
   padding: 32px 24px;
   display: flex;
@@ -419,6 +432,11 @@
   .quickWant {
     font-size: 11px;
     padding: 3px 8px;
+  }
+
+  .quickWantForm {
+    align-items: flex-start;
+    text-align: left;
   }
 
   .fab {

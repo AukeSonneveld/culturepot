@@ -7,6 +7,7 @@ import { formatAverage, pluralize, recordLabel } from "@/lib/format";
 import { TOP_PERIODS, parseSort, sortHref, topPeriodLabel } from "@/lib/sort";
 import { type RankedItem, type Sort, getCommunityStats, getProfileLists, rankItems } from "@/server/ranking";
 import { type Viewer } from "@/server/viewer";
+import { ActionForm } from "./ActionForm";
 import { Header } from "./Header";
 import styles from "./Home.module.css";
 import { Poster } from "./Poster";
@@ -172,13 +173,13 @@ function Row({ item, rank, showCategory }: { item: RankedItem; rank: number; sho
         {item.viewer ? (
           <span className={styles.chip}>{recordLabel(item.category, item.viewer)}</span>
         ) : (
-          <form action={quickWant}>
+          <ActionForm action={quickWant} className={styles.quickWantForm}>
             <input type="hidden" name="itemId" value={item.id} />
             <button type="submit" className={`${ui.btnOutline} ${styles.quickWant}`}>
               + {category.wantLabel}
               <span className={ui.srOnly}>: {item.title}</span>
             </button>
-          </form>
+          </ActionForm>
         )}
       </div>
     </li>

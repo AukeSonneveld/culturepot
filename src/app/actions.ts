@@ -65,41 +65,45 @@ export async function signOutAction() {
 // Records
 
 /** "+ Want to …" on a home row. Only creates a record; never downgrades an existing one. */
-export async function quickWant(formData: FormData) {
+export async function quickWant(_state: ActionState, formData: FormData): Promise<ActionState> {
   const viewer = await getViewer();
-  const db = getDb();
-  const item = await requireItem(viewer, text(formData, "itemId"));
-  if (!(await getRecord(db, viewer.user.id, item.id))) {
-    await setStatus(db, viewer.user.id, { itemId: item.id, status: "want" });
-  }
-  refresh();
+  return attempt(async () => {
+    const db = getDb();
+    const item = await requireItem(viewer, text(formData, "itemId"));
+    if (!(await getRecord(db, viewer.user.id, item.id))) {
+      await setStatus(db, viewer.user.id, { itemId: item.id, status: "want" });
+    }
+    refresh();
+  });
 }
 
 /**
  * The item page's controls. `op` is the pressed button: want, done, like,
  * dislike, clear or rate:N. Pressing the current like, dislike or rating clears it.
  */
-export async function changeRecord(formData: FormData) {
+export async function changeRecord(_state: ActionState, formData: FormData): Promise<ActionState> {
   const viewer = await getViewer();
-  const db = getDb();
-  const item = await requireItem(viewer, text(formData, "itemId"));
-  const actor = viewer.user.id;
-  const op = text(formData, "op");
-  const current = await getRecord(db, actor, item.id);
+  return attempt(async () => {
+    const db = getDb();
+    const item = await requireItem(viewer, text(formData, "itemId"));
+    const actor = viewer.user.id;
+    const op = text(formData, "op");
+    const current = await getRecord(db, actor, item.id);
 
-  if (op === "want" || op === "done") {
-    await setStatus(db, actor, { itemId: item.id, status: op });
-  } else if (op === "like" || op === "dislike") {
-    await setReaction(db, actor, { itemId: item.id, reaction: current?.reaction === op ? null : op });
-  } else if (op.startsWith("rate:")) {
-    const rating = Number(op.slice("rate:".length));
-    await setRating(db, actor, { itemId: item.id, rating: current?.rating === rating ? null : rating });
-  } else if (op === "clear") {
-    await clearRecord(db, actor, { itemId: item.id });
-  } else {
-    throw new InvalidError("Unknown change");
-  }
-  refresh();
+    if (op === "want" || op === "done") {
+      await setStatus(db, actor, { itemId: item.id, status: op });
+    } else if (op === "like" || op === "dislike") {
+      await setReaction(db, actor, { itemId: item.id, reaction: current?.reaction === op ? null : op });
+    } else if (op.startsWith("rate:")) {
+      const rating = Number(op.slice("rate:".length));
+      await setRating(db, actor, { itemId: item.id, rating: current?.rating === rating ? null : rating });
+    } else if (op === "clear") {
+      await clearRecord(db, actor, { itemId: item.id });
+    } else {
+      throw new InvalidError("Unknown change");
+    }
+    refresh();
+  });
 }
 
 // ---------------------------------------------------------------------------
