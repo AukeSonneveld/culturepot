@@ -1,0 +1,39 @@
+:root {
+  --wine: #29061b;
+  --wine-2: #543849;
+  --cream: #fde4d6;
+  --orange: #ff5f3f;
+  --orange-shadow: #c4371f;
+  --ground: #f5f4fa;
+  --card: #ffffff;
+  --lavender: #e5e4f3;
+  --lavender-2: #ccc9e6;
+  --line: rgba(41, 6, 27, 0.1);
+  --muted: rgba(41, 6, 27, 0.65);
+
+  --font-body: "DM Sans Variable", system-ui, sans-serif;
+  --font-display: var(--font-apris), var(--font-body);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--ground);
+  color: var(--wine);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+}

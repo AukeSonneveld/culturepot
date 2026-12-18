@@ -1,0 +1,21 @@
+# Local Postgres for development and tests: `npm run db:up`.
+# Set POSTGRES_IMAGE to use a different (cached) Postgres 17 image.
+name: culturepot
+services:
+  db:
+    image: ${POSTGRES_IMAGE:-postgres:17-alpine}
+    environment:
+      POSTGRES_DB: culturepot
+      POSTGRES_USER: culturepot
+      POSTGRES_PASSWORD: culturepot
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U culturepot -d culturepot"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+volumes:
+  pgdata:
