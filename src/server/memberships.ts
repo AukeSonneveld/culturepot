@@ -154,7 +154,7 @@ export async function ensureAutoJoin(
   });
 }
 
-/** Admin only. Marks the membership removed; the last admin cannot be removed. */
+/** Admin only. Marks the membership removed; the last admin can't be removed, nor leave. */
 export async function removeMember(
   db: Db,
   actorId: string,
@@ -176,8 +176,16 @@ export async function removeMember(
             isNull(memberships.removedAt),
           ),
         )
+        // A fixed lock order, so two admins leaving at once can't deadlock.
+        .orderBy(asc(memberships.userId))
         .for("update");
-      if (admins.length <= 1) throw new ForbiddenError("The last admin cannot be removed");
+      if (admins.length <= 1) {
+        throw new ForbiddenError(
+          input.userId === actorId
+            ? "You're the last admin: make someone else admin before you leave"
+            : "The last admin cannot be removed",
+        );
+      }
     }
 
     await tx

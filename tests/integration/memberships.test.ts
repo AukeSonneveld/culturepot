@@ -149,4 +149,17 @@ describeDb("member management", () => {
     // A removed admin has no powers left.
     await expect(makeAdmin(db, admin.id, { communityId: c, userId: admin.id })).rejects.toThrow(NotMemberError);
   });
+
+  it("of two admins leaving at once, only one gets out", async () => {
+    const { c, admin, anna } = await setup();
+    await makeAdmin(db, admin.id, { communityId: c, userId: anna.id });
+    const results = await Promise.allSettled([
+      removeMember(db, admin.id, { communityId: c, userId: admin.id }),
+      removeMember(db, anna.id, { communityId: c, userId: anna.id }),
+    ]);
+    expect(results.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
+    const rejected = results.find((r) => r.status === "rejected") as PromiseRejectedResult;
+    expect(rejected.reason).toBeInstanceOf(ForbiddenError);
+    expect((await listMembers(db, c)).filter((m) => m.role === "admin")).toHaveLength(1);
+  });
 });
