@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Movies home</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ds/breeze/colors_and_type.css">
+<script src="./ds/breeze/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#F5F4FA}
+a{color:#29061B;text-decoration:none}a:hover{color:#543849}
+</style>
+</helmet>
+<div style="min-height: 1240px; background: #F5F4FA; font-family: 'DM Sans', system-ui, sans-serif; color: #29061B">
+  <header style="background: #29061B; color: #FDE4D6">
+    <div style="max-width: 1160px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px">
+      <a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; color: #FDE4D6">
+        <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="#FF5F3F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13h22l-2 11a4 4 0 0 1-4 3H11a4 4 0 0 1-4-3z"></path><path d="M3 13h26"></path><path d="M12 8c0-2 2-2 2-4M18 8c0-2 2-2 2-4"></path></svg>
+        <span style="font-family: Apris, Georgia, serif; font-size: 24px; letter-spacing: 0.01em">The Culture Pot</span>
+      </a>
+      <nav aria-label="Categories" style="display: flex; flex-wrap: wrap; gap: 4px">
+        <a href="Main.dc.html" style="padding: 8px 14px; border-radius: 999px; color: #FDE4D6; font-size: 15px; font-weight: 500">All</a>
+        <a href="Main.dc.html" aria-current="page" style="padding: 8px 14px; border-radius: 999px; background: #FDE4D6; color: #29061B; font-size: 15px; font-weight: 700">Movies</a>
+        <a href="Main.dc.html" style="padding: 8px 14px; border-radius: 999px; color: #FDE4D6; font-size: 15px; font-weight: 500">Series</a>
+        <a href="Main.dc.html" style="padding: 8px 14px; border-radius: 999px; color: #FDE4D6; font-size: 15px; font-weight: 500">Books</a>
+        <a href="Main.dc.html" style="padding: 8px 14px; border-radius: 999px; color: #FDE4D6; font-size: 15px; font-weight: 500">Restaurants</a>
+      </nav>
+      <div style="flex: 1 1 160px; display: flex; justify-content: flex-end; align-items: center; gap: 14px">
+        <label style="flex: 0 1 240px; display: flex; align-items: center; gap: 8px; background: rgba(253,228,214,0.12); border-radius: 999px; padding: 9px 14px">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FDE4D6" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+          <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search</span>
+          <input type="search" placeholder="Search Breeze's pot" style="border: 0; background: transparent; color: #FDE4D6; font: inherit; font-size: 14px; width: 100%; outline: none">
+        </label>
+        <a href="Profile.dc.html" aria-label="Your profile" style="width: 36px; height: 36px; border-radius: 50%; background: #CCC9E6; color: #29061B; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px">AS</a>
+      </div>
+    </div>
+  </header>
+
+  <main style="max-width: 1160px; margin: 0 auto; padding: 32px 24px 64px; display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
+    <section style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+        <div>
+          <p style="margin: 0 0 4px; font-size: 13px; font-weight: 500; color: rgba(41,6,27,0.65)">Breeze · 24 members</p>
+          <h1 style="margin: 0; font-family: Apris, Georgia, serif; font-weight: 900; font-size: 44px; line-height: 1; letter-spacing: 0.01em; color: #29061B">Movies</h1>
+        </div>
+        <a href="AddItem.dc.html" style="display: inline-flex; align-items: center; gap: 8px; background: #FF5F3F; color: #29061B; font-weight: 700; font-size: 15px; padding: 12px 20px; border-radius: 18px; box-shadow: 0 4px 0 0 #C4371F">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+          Add a movie
+        </a>
+      </div>
+
+      <div role="tablist" aria-label="Sort" style="display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; background: #FFFFFF; border: 1px solid rgba(41,6,27,0.10); border-radius: 16px; align-self: flex-start">
+        <button role="tab" aria-selected="true" style="border: 0; cursor: pointer; font: inherit; font-size: 14px; font-weight: 700; padding: 8px 16px; border-radius: 12px; background: #29061B; color: #FDE4D6">Hot</button>
+        <button role="tab" aria-selected="false" style="border: 0; cursor: pointer; font: inherit; font-size: 14px; font-weight: 500; padding: 8px 16px; border-radius: 12px; background: transparent; color: #29061B">New</button>
+        <button role="tab" aria-selected="false" style="border: 0; cursor: pointer; font: inherit; font-size: 14px; font-weight: 500; padding: 8px 16px; border-radius: 12px; background: transparent; color: #29061B">Top: this year ▾</button>
+        <button role="tab" aria-selected="false" style="border: 0; cursor: pointer; font: inherit; font-size: 14px; font-weight: 500; padding: 8px 16px; border-radius: 12px; background: transparent; color: #29061B">Best rated</button>
+      </div>
+
+      <ol style="list-style: none; margin: 0; padding: 0; background: #FFFFFF; border: 1px solid rgba(41,6,27,0.10); border-radius: 20px; overflow: hidden">
+        <sc-for list="{{items}}" as="item" hint-placeholder-count="8">
+          <li style="display: flex; align-items: center; gap: 16px; padding: 14px 20px; border-top: {{item.border}}">
+            <span style="width: 22px; text-align: right; font-size: 15px; font-weight: 700; color: rgba(41,6,27,0.55)">{{item.rank}}</span>
+            <a href="Item.dc.html" aria-hidden="true" tabindex="-1" style="flex: none; width: 48px; height: 70px; border-radius: 6px; background: {{item.bg}}; color: {{item.fg}}; display: flex; align-items: flex-end; padding: 6px; box-sizing: border-box; font-family: Apris, Georgia, serif; font-size: 10px; line-height: 1.05; overflow: hidden">{{item.title}}</a>
+            <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+              <a href="Item.dc.html" style="font-size: 17px; font-weight: 700; letter-spacing: -0.01em; color: #29061B">{{item.title}} <span style="font-weight: 400; color: rgba(41,6,27,0.65)">{{item.year}}</span></a>
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px; font-size: 13px; color: rgba(41,6,27,0.72)">
+                <span><b style="color: #29061B">★ {{item.avg}}</b> · {{item.nr}} ratings</span>
+                <span style="display: inline-flex; align-items: center; gap: 4px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v11H4V10zM7 10l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2l-2 7a2 2 0 0 1-2 2H7"></path></svg>{{item.likes}}</span>
+                <span style="display: inline-flex; align-items: center; gap: 4px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 14V3H4v11zM7 14l4 7a2 2 0 0 0 3-2l-1-5h6a2 2 0 0 0 2-2l-2-7a2 2 0 0 0-2-2H7"></path></svg>{{item.dislikes}}</span>
+                <span>{{item.want}} want to watch</span>
+                <span>{{item.comments}} comments</span>
+              </div>
+            </div>
+            <sc-if value="{{item.mine}}" hint-placeholder-val="{{ true }}">
+              <span style="flex: none; font-size: 13px; font-weight: 700; padding: 7px 12px; border-radius: 999px; background: #E5E4F3; color: #29061B">{{item.mineLabel}}</span>
+            </sc-if>
+            <sc-if value="{{item.notMine}}" hint-placeholder-val="{{ false }}">
+              <button style="flex: none; cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; padding: 7px 12px; border-radius: 999px; background: #FFFFFF; color: #29061B; border: 1px solid rgba(41,6,27,0.25)">+ Want to watch</button>
+            </sc-if>
+          </li>
+        </sc-for>
+      </ol>
+    </section>
+
+    <aside style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 16px">
+      <div style="background: #29061B; color: #FDE4D6; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+        <h2 style="margin: 0; font-family: Apris, Georgia, serif; font-weight: 900; font-size: 22px; color: #FDE4D6">Breeze</h2>
+        <p style="margin: 0; font-size: 14px; line-height: 1.45; color: rgba(253,228,214,0.85)">What your colleagues actually watched, read and ate. Not some random list from the internet.</p>
+        <p style="margin: 0; font-size: 13px; color: rgba(253,228,214,0.85)">24 members · 312 items · 1,048 ratings</p>
+      </div>
+      <div style="background: #FFFFFF; border: 1px solid rgba(41,6,27,0.10); border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline">
+          <h2 style="margin: 0; font-size: 16px; font-weight: 700; color: #29061B">Your watchlist</h2>
+          <a href="Profile.dc.html" style="font-size: 13px; font-weight: 500; text-decoration: underline">See all 7</a>
+        </div>
+        <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 14px">
+          <li style="display: flex; gap: 10px; align-items: center"><span style="width: 24px; height: 34px; border-radius: 4px; background: #7F6A76"></span>Perfect Days</li>
+          <li style="display: flex; gap: 10px; align-items: center"><span style="width: 24px; height: 34px; border-radius: 4px; background: #BFD9F7"></span>Anatomy of a Fall</li>
+          <li style="display: flex; gap: 10px; align-items: center"><span style="width: 24px; height: 34px; border-radius: 4px; background: #FDE4D6"></span>The Zone of Interest</li>
+        </ul>
+      </div>
+    </aside>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1240}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const rows = [
+      ['Dune: Part Two', '2024', '#29061B', '#FDE4D6', '4.3', 9, 14, 1, 6, 8, 'Watched · ★★★★½'],
+      ['Past Lives', '2023', '#CCC9E6', '#29061B', '4.6', 7, 11, 0, 9, 5, ''],
+      ['Poor Things', '2023', '#FF5F3F', '#29061B', '3.6', 11, 8, 4, 3, 12, 'Watched · disliked'],
+      ['Perfect Days', '2023', '#7F6A76', '#FFFFFF', '4.4', 5, 7, 0, 10, 3, 'Want to watch'],
+      ['The Holdovers', '2023', '#FDE4D6', '#29061B', '4.1', 8, 9, 1, 4, 4, ''],
+      ['Aftersun', '2022', '#BFD9F7', '#29061B', '4.5', 6, 6, 0, 7, 2, ''],
+      ['Anatomy of a Fall', '2023', '#543849', '#FDE4D6', '4.0', 4, 5, 1, 8, 6, 'Want to watch'],
+      ['Oppenheimer', '2023', '#ACDFB7', '#29061B', '3.9', 13, 7, 3, 1, 9, 'Watched'],
+    ];
+    const items = rows.map((r, i) => ({
+      rank: i + 1, title: r[0], year: r[1], bg: r[2], fg: r[3], avg: r[4], nr: r[5],
+      likes: r[6], dislikes: r[7], want: r[8], comments: r[9],
+      mine: !!r[10], notMine: !r[10], mineLabel: r[10],
+      border: i === 0 ? '0' : '1px solid rgba(41,6,27,0.08)',
+    }));
+    return { items };
+  }
+}
+</script>
+</body>
+</html>

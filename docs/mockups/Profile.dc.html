@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Profile</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ds/breeze/colors_and_type.css">
+<script src="./ds/breeze/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#F5F4FA}
+a{color:#29061B;text-decoration:none}a:hover{color:#543849}
+</style>
+</helmet>
+<div style="min-height: 1100px; background: #F5F4FA; font-family: 'DM Sans', system-ui, sans-serif; color: #29061B">
+  <header style="background: #29061B; color: #FDE4D6">
+    <div style="max-width: 1160px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px">
+      <a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; color: #FDE4D6">
+        <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="#FF5F3F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13h22l-2 11a4 4 0 0 1-4 3H11a4 4 0 0 1-4-3z"></path><path d="M3 13h26"></path><path d="M12 8c0-2 2-2 2-4M18 8c0-2 2-2 2-4"></path></svg>
+        <span style="font-family: Apris, Georgia, serif; font-size: 24px; letter-spacing: 0.01em">The Culture Pot</span>
+      </a>
+      <nav aria-label="Categories" style="display: flex; flex-wrap: wrap; gap: 4px">
+        <a href="Main.dc.html" style="padding: 8px 14px; border-radius: 999px; color: #FDE4D6; font-size: 15px; font-weight: 500">All</a>
+        <a href="Main.dc.html" style="padding: 8px 14px; border-radius: 999px; color: #FDE4D6; font-size: 15px; font-weight: 500">Movies</a>
+        <a href="Main.dc.html" style="padding: 8px 14px; border-radius: 999px; color: #FDE4D6; font-size: 15px; font-weight: 500">Series</a>
+        <a href="Main.dc.html" style="padding: 8px 14px; border-radius: 999px; color: #FDE4D6; font-size: 15px; font-weight: 500">Books</a>
+        <a href="Main.dc.html" style="padding: 8px 14px; border-radius: 999px; color: #FDE4D6; font-size: 15px; font-weight: 500">Restaurants</a>
+      </nav>
+    </div>
+  </header>
+
+  <main style="max-width: 1160px; margin: 0 auto; padding: 32px 24px 64px; display: flex; flex-direction: column; gap: 24px">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 20px">
+      <span aria-hidden="true" style="width: 84px; height: 84px; border-radius: 50%; background: #CCC9E6; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 700">AS</span>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <h1 style="margin: 0; font-family: Apris, Georgia, serif; font-weight: 900; font-size: 40px; line-height: 1.05; letter-spacing: 0.01em; color: #29061B">Auke</h1>
+        <p style="margin: 0; font-size: 14px; color: rgba(41,6,27,0.72)">Breeze · admin · member since December 2026</p>
+      </div>
+      <div style="flex: 1 1 200px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 28px">
+        <div style="display: flex; flex-direction: column"><span style="font-size: 26px; font-weight: 700">42</span><span style="font-size: 13px; color: rgba(41,6,27,0.72)">watched</span></div>
+        <div style="display: flex; flex-direction: column"><span style="font-size: 26px; font-weight: 700">18</span><span style="font-size: 13px; color: rgba(41,6,27,0.72)">read</span></div>
+        <div style="display: flex; flex-direction: column"><span style="font-size: 26px; font-weight: 700">9</span><span style="font-size: 13px; color: rgba(41,6,27,0.72)">restaurants</span></div>
+        <div style="display: flex; flex-direction: column"><span style="font-size: 26px; font-weight: 700">7</span><span style="font-size: 13px; color: rgba(41,6,27,0.72)">on the list</span></div>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid rgba(41,6,27,0.12)">
+      <div role="tablist" aria-label="Lists" style="display: flex; gap: 24px">
+        <sc-for list="{{tabs}}" as="t" hint-placeholder-count="2">
+          <button role="tab" onClick="{{t.pick}}" aria-selected="{{t.on}}" style="cursor: pointer; font: inherit; font-size: 16px; font-weight: 700; padding: 12px 0; margin-bottom: -1px; border: 0; border-bottom: {{t.line}}; background: transparent; color: {{t.fg}}">{{t.label}}</button>
+        </sc-for>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 8px">
+        <button style="cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 999px; border: 0; background: #29061B; color: #FDE4D6">All</button>
+        <button style="cursor: pointer; font: inherit; font-size: 13px; font-weight: 500; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(41,6,27,0.2); background: #FFFFFF; color: #29061B">Movies</button>
+        <button style="cursor: pointer; font: inherit; font-size: 13px; font-weight: 500; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(41,6,27,0.2); background: #FFFFFF; color: #29061B">Series</button>
+        <button style="cursor: pointer; font: inherit; font-size: 13px; font-weight: 500; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(41,6,27,0.2); background: #FFFFFF; color: #29061B">Books</button>
+        <button style="cursor: pointer; font: inherit; font-size: 13px; font-weight: 500; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(41,6,27,0.2); background: #FFFFFF; color: #29061B">Restaurants</button>
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 24px 20px">
+      <sc-for list="{{cards}}" as="c" hint-placeholder-count="10">
+        <a href="Item.dc.html" style="display: flex; flex-direction: column; gap: 8px; color: #29061B">
+          <span aria-hidden="true" style="aspect-ratio: 2 / 3; border-radius: 10px; background: {{c.bg}}; color: {{c.fg}}; display: flex; align-items: flex-end; padding: 12px; box-sizing: border-box; font-family: Apris, Georgia, serif; font-size: 17px; line-height: 1.05; box-shadow: 0 2px 6px rgba(41,6,27,0.08)">{{c.title}}</span>
+          <span style="font-size: 14px; font-weight: 700; line-height: 1.25">{{c.title}}</span>
+          <span style="font-size: 13px; color: rgba(41,6,27,0.72)">{{c.meta}}</span>
+        </a>
+      </sc-for>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 'done' }; }
+  renderVals() {
+    const tab = this.state.tab;
+    const tabs = [['done', 'Done · 69'], ['want', 'Want to · 7']].map(([id, label]) => ({
+      label, on: tab === id, fg: tab === id ? '#29061B' : 'rgba(41,6,27,0.65)',
+      line: tab === id ? '3px solid #FF5F3F' : '3px solid transparent',
+      pick: () => this.setState({ tab: id }),
+    }));
+    const done = [
+      ['Dune: Part Two', 'Movie · ★★★★½ · liked', '#29061B', '#FDE4D6'],
+      ['The Bear', 'Series · ★★★★★ · liked', '#FF5F3F', '#29061B'],
+      ['Tomorrow, and Tomorrow, and Tomorrow', 'Book · ★★★★', '#CCC9E6', '#29061B'],
+      ['Poor Things', 'Movie · disliked', '#FF5F3F', '#29061B'],
+      ['Café de Klos', 'Restaurant · ★★★★ · liked', '#ACDFB7', '#29061B'],
+      ['Shōgun', 'Series · ★★★★½', '#543849', '#FDE4D6'],
+      ['Oppenheimer', 'Movie · watched', '#BFD9F7', '#29061B'],
+      ['Klara and the Sun', 'Book · ★★★½', '#FDE4D6', '#29061B'],
+      ['Severance', 'Series · ★★★★★ · liked', '#7F6A76', '#FFFFFF'],
+      ['Restaurant Floreyn', 'Restaurant · ★★★★½', '#E5E4F3', '#29061B'],
+    ];
+    const want = [
+      ['Perfect Days', 'Movie · want to watch', '#7F6A76', '#FFFFFF'],
+      ['Anatomy of a Fall', 'Movie · want to watch', '#BFD9F7', '#29061B'],
+      ['The Zone of Interest', 'Movie · want to watch', '#FDE4D6', '#29061B'],
+      ['Slow Horses', 'Series · want to watch', '#543849', '#FDE4D6'],
+      ['Intermezzo', 'Book · want to read', '#CCC9E6', '#29061B'],
+      ['Pllek', 'Restaurant · want to go', '#ACDFB7', '#29061B'],
+      ['Shogun', 'Book · want to read', '#FF5F3F', '#29061B'],
+    ];
+    const cards = (tab === 'done' ? done : want).map((r) => ({ title: r[0], meta: r[1], bg: r[2], fg: r[3] }));
+    return { tabs, cards };
+  }
+}
+</script>
+</body>
+</html>
