@@ -39,16 +39,27 @@ describeDb("ensureAutoJoin", () => {
     await makeCommunity(db, "closed", null);
     const anna = await upsertUser(db, { email: "anna@Breeze.social", name: "Anna" });
 
-    expect(await ensureAutoJoin(db, anna, { initialAdminEmails: [] })).toEqual([breeze.id]);
-    expect(await ensureAutoJoin(db, anna, { initialAdminEmails: [] })).toEqual([]);
+    expect(await ensureAutoJoin(db, anna, "breeze.social", { initialAdminEmails: [] })).toEqual([breeze.id]);
+    expect(await ensureAutoJoin(db, anna, "breeze.social", { initialAdminEmails: [] })).toEqual([]);
     expect((await listUserCommunities(db, anna.id)).map((c) => [c.slug, c.role])).toEqual([
       ["breeze", "member"],
     ]);
     expect(await activityTypes(db)).toEqual(["member_joined"]);
 
     const outsider = await upsertUser(db, { email: "x@gmail.com", name: "X" });
-    expect(await ensureAutoJoin(db, outsider)).toEqual([]);
+    expect(await ensureAutoJoin(db, outsider, "gmail.com")).toEqual([]);
     expect(await listUserCommunities(db, outsider.id)).toEqual([]);
+  });
+
+  it("joins only with a proven workspace domain that matches the email", async () => {
+    await makeCommunity(db, "breeze", "breeze.social");
+    await makeCommunity(db, "other", "other.com");
+    // A personal Google account registered with a work address proves no domain.
+    const personal = await upsertUser(db, { email: "anna@breeze.social", name: "Anna" });
+    expect(await ensureAutoJoin(db, personal, null, { initialAdminEmails: [] })).toEqual([]);
+    expect(await ensureAutoJoin(db, personal, "other.com", { initialAdminEmails: [] })).toEqual([]);
+    expect(await listUserCommunities(db, personal.id)).toEqual([]);
+    expect(await ensureAutoJoin(db, personal, "Breeze.Social", { initialAdminEmails: [] })).toHaveLength(1);
   });
 
   it("does not re-add a removed member", async () => {
@@ -56,10 +67,10 @@ describeDb("ensureAutoJoin", () => {
     const admin = await makeUser(db, "Admin");
     await addMember(db, breeze.id, admin.id, "admin");
     const anna = await upsertUser(db, { email: "anna@breeze.social", name: "Anna" });
-    await ensureAutoJoin(db, anna, { initialAdminEmails: [] });
+    await ensureAutoJoin(db, anna, "breeze.social", { initialAdminEmails: [] });
     await removeMember(db, admin.id, { communityId: breeze.id, userId: anna.id });
 
-    expect(await ensureAutoJoin(db, anna, { initialAdminEmails: [] })).toEqual([]);
+    expect(await ensureAutoJoin(db, anna, "breeze.social", { initialAdminEmails: [] })).toEqual([]);
     expect(await getActiveMembership(db, anna.id, breeze.id)).toBeNull();
   });
 
@@ -68,8 +79,8 @@ describeDb("ensureAutoJoin", () => {
     process.env.INITIAL_ADMIN_EMAILS = "someone@else.com, Boss@breeze.social";
     const boss = await upsertUser(db, { email: "boss@breeze.social", name: "Boss" });
     const anna = await upsertUser(db, { email: "anna@breeze.social", name: "Anna" });
-    await ensureAutoJoin(db, boss);
-    await ensureAutoJoin(db, anna);
+    await ensureAutoJoin(db, boss, "breeze.social");
+    await ensureAutoJoin(db, anna, "breeze.social");
     expect((await getActiveMembership(db, boss.id, breeze.id))?.role).toBe("admin");
     expect((await getActiveMembership(db, anna.id, breeze.id))?.role).toBe("member");
     const rows = await db.select().from(activityLog).orderBy(activityLog.id);
@@ -79,8 +90,8 @@ describeDb("ensureAutoJoin", () => {
   it("promotes an existing member who is listed as initial admin", async () => {
     const breeze = await makeCommunity(db, "breeze", "breeze.social");
     const boss = await upsertUser(db, { email: "boss@breeze.social", name: "Boss" });
-    await ensureAutoJoin(db, boss, { initialAdminEmails: [] });
-    await ensureAutoJoin(db, boss, { initialAdminEmails: ["boss@breeze.social"] });
+    await ensureAutoJoin(db, boss, "breeze.social", { initialAdminEmails: [] });
+    await ensureAutoJoin(db, boss, "breeze.social", { initialAdminEmails: ["boss@breeze.social"] });
     expect((await getActiveMembership(db, boss.id, breeze.id))?.role).toBe("admin");
   });
 });

@@ -22,6 +22,11 @@ export const getSessionUser = cache(async (): Promise<User | null> => {
   return getUserById(getDb(), userId);
 });
 
+/** The domain the current sign-in may auto-join communities with (see src/auth.ts). */
+export async function getSessionWorkspaceDomain(): Promise<string | null> {
+  return (await auth())?.workspaceDomain ?? null;
+}
+
 /**
  * The signed-in member and their community. Redirects to /signin without a
  * session and to /no-access without an active membership. v1 has one community,

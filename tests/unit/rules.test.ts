@@ -11,6 +11,7 @@ import {
   assertCanEditRestaurant,
   buildCommentThreads,
   emailDomain,
+  googleWorkspaceDomain,
   hotScore,
   hotWeight,
   isInPeriod,
@@ -272,6 +273,18 @@ describe("users", () => {
     expect(parseAdminEmails(undefined)).toEqual([]);
     expect(emailDomain("Anna@Breeze.Social")).toBe("breeze.social");
     expect(emailDomain("nope")).toBe("");
+  });
+
+  it("only lets a Google Workspace account of the email's domain auto-join", () => {
+    expect(googleWorkspaceDomain("Anna@Breeze.social", "breeze.social")).toBe("breeze.social");
+    expect(googleWorkspaceDomain("anna@breeze.social", "BREEZE.SOCIAL")).toBe("breeze.social");
+    // A personal Google account with a work address has no hd claim.
+    expect(googleWorkspaceDomain("anna@breeze.social", undefined)).toBeNull();
+    expect(googleWorkspaceDomain("anna@breeze.social", "")).toBeNull();
+    // A Workspace account whose address is at another domain.
+    expect(googleWorkspaceDomain("anna@breeze.social", "other.com")).toBeNull();
+    expect(googleWorkspaceDomain("anna@gmail.com", undefined)).toBeNull();
+    expect(googleWorkspaceDomain("nope", "breeze.social")).toBeNull();
   });
 });
 

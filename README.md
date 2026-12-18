@@ -119,6 +119,8 @@ In your personal Google Cloud account (https://console.cloud.google.com):
    - Authorised domain: the full Vercel domain, e.g. `culturepot.vercel.app`. `vercel.app` alone is not accepted, because every project gets its own subdomain.
 4. Data Access (scopes): only `openid`, `email` and `profile`. These are non-sensitive, so Google doesn't need to verify the app. Uploading a logo would trigger a brand review, so leave it out.
 5. Audience: publish the app ("In production"), so any Google account can sign in. People without a Breeze address see a "No access yet" page.
+
+   Auto-join checks more than the email address: someone joins Breeze only when Google's `hd` (hosted domain) claim says their account belongs to the `breeze.social` Google Workspace. A personal Google account registered with a @breeze.social address has no `hd`; it can sign in but sees "No access yet".
 6. Clients → Create client → Web application:
    - Authorized JavaScript origins: `https://<prod-domain>` and `http://localhost:3000`
    - Authorized redirect URIs: `https://<prod-domain>/api/auth/callback/google` and `http://localhost:3000/api/auth/callback/google`
@@ -159,10 +161,10 @@ Both environments must have the same `AUTH_SECRET`, because production decrypts 
 
 ### h. First deploy and first sign-in
 
-1. Redeploy: Deployments → the latest deployment → Redeploy. The build log shows "Migrations applied".
-2. Open `https://<prod-domain>` and sign in with your @breeze.social Google account.
+1. Redeploy: Deployments → the latest deployment → Redeploy. The build log shows "Migrations applied". The migrations also create the Breeze community (domain `breeze.social`).
+2. Open `https://<prod-domain>` and sign in with your @breeze.social Google account. You join Breeze automatically, as admin if your email is in `INITIAL_ADMIN_EMAILS`.
 
-> **Known gap:** signing in only joins you to communities that already exist. The migrations create no communities, and `npm run db:seed` refuses any database that isn't on localhost, so production has no Breeze community yet. Until the app can create one, every sign-in lands on "No access yet". Also, auto-join runs only at sign-in: once the community exists, sign out and sign in again to join it and become admin.
+Anyone who lands on "No access yet" is checked again each time they open that page, so once they qualify (for example after a new community is added) a reload lets them in, without signing out.
 
 ### i. Protect `main` on GitHub
 

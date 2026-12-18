@@ -5,15 +5,19 @@ import { SimpleHeader } from "@/components/SimpleHeader";
 import page from "@/components/Page.module.css";
 import ui from "@/components/ui.module.css";
 import { getDb } from "@/db";
-import { listUserCommunities } from "@/server/memberships";
-import { getSessionUser } from "@/server/viewer";
+import { ensureAutoJoin, listUserCommunities } from "@/server/memberships";
+import { getSessionUser, getSessionWorkspaceDomain } from "@/server/viewer";
 
 export const metadata: Metadata = { title: "No access yet" };
 
 export default async function NoAccessPage() {
   const user = await getSessionUser();
   if (!user) redirect("/signin");
-  if ((await listUserCommunities(getDb(), user.id)).length > 0) redirect("/");
+  // Auto-join runs at sign-in; run it again here so someone who signed in before
+  // their community existed gets in without signing out.
+  const db = getDb();
+  await ensureAutoJoin(db, user, await getSessionWorkspaceDomain());
+  if ((await listUserCommunities(db, user.id)).length > 0) redirect("/");
 
   return (
     <>

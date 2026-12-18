@@ -310,6 +310,18 @@ export function emailDomain(email: string): string {
   return at === -1 ? "" : normalizeEmail(email.slice(at + 1));
 }
 
+/**
+ * The domain a Google account may auto-join communities with: its email domain, but
+ * only when Google's `hd` (hosted domain) claim says the account belongs to that
+ * domain's Google Workspace. A personal Google account registered with a work
+ * address has no `hd`, so it gets null and signs in without joining anything.
+ */
+export function googleWorkspaceDomain(email: string, hd: unknown): string | null {
+  const domain = emailDomain(email);
+  if (!domain || typeof hd !== "string") return null;
+  return normalizeEmail(hd) === domain ? domain : null;
+}
+
 /** Parses INITIAL_ADMIN_EMAILS ("a@x.com, b@y.com") into lowercased emails. */
 export function parseAdminEmails(value: string | undefined): string[] {
   return (value ?? "")

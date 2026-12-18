@@ -92,7 +92,9 @@ export async function listMembers(db: Db, communityId: string): Promise<Member[]
 }
 
 /**
- * Joins the user to every community whose email_domain matches their email.
+ * Joins the user to every community whose email_domain is `workspaceDomain`: the
+ * domain the sign-in proved the account belongs to (see googleWorkspaceDomain), or
+ * null for none. It must also be the domain of the user's email.
  * A membership that exists (even a removed one) is never re-created. Emails in
  * INITIAL_ADMIN_EMAILS (or `options.initialAdminEmails`) become admin.
  * Returns the ids of communities joined now.
@@ -100,12 +102,13 @@ export async function listMembers(db: Db, communityId: string): Promise<Member[]
 export async function ensureAutoJoin(
   db: Db,
   user: { id: string; email: string },
+  workspaceDomain: string | null,
   options: { initialAdminEmails?: string[] } = {},
 ): Promise<string[]> {
   const adminEmails = options.initialAdminEmails ?? parseAdminEmails(process.env.INITIAL_ADMIN_EMAILS);
   const isInitialAdmin = adminEmails.includes(normalizeEmail(user.email));
   const domain = emailDomain(user.email);
-  if (!domain) return [];
+  if (!domain || workspaceDomain === null || normalizeEmail(workspaceDomain) !== domain) return [];
 
   return db.transaction(async (tx) => {
     const matching = await tx

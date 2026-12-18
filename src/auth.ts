@@ -1,5 +1,6 @@
 // Auth.js: Google sign-in with JWT sessions and no adapter. Our own users table is
-// filled on sign-in (upsertUser + ensureAutoJoin); the session carries our user id.
+// filled on sign-in (upsertUser + ensureAutoJoin); the session carries our user id
+// and the Google Workspace domain the account proved (for auto-join on /no-access).
 // AUTH_SECRET, AUTH_GOOGLE_ID / AUTH_GOOGLE_SECRET, AUTH_TRUST_HOST and
 // AUTH_REDIRECT_PROXY_URL (preview deployments) are read from the environment by Auth.js.
 import NextAuth, { type DefaultSession } from "next-auth";
@@ -9,11 +10,14 @@ import Google from "next-auth/providers/google";
 import { getDb } from "@/db";
 import { isDemoEmail, isDevLoginEnabled } from "@/lib/dev-login";
 import { ensureAutoJoin } from "@/server/memberships";
+import { emailDomain, googleWorkspaceDomain } from "@/server/rules";
 import { getUserByEmail, upsertUser } from "@/server/users";
 
 declare module "next-auth" {
   interface Session {
     user: { id: string } & DefaultSession["user"];
+    /** The domain this sign-in may auto-join communities with; null for none. */
+    workspaceDomain: string | null;
   }
 }
 
@@ -60,16 +64,23 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           name: profile.name ?? "",
           image: typeof profile.picture === "string" ? profile.picture : null,
         });
-        await ensureAutoJoin(db, dbUser);
+        // Auto-join only with a Google Workspace account of that domain (the `hd` claim).
+        const workspaceDomain = googleWorkspaceDomain(dbUser.email, profile.hd);
+        await ensureAutoJoin(db, dbUser, workspaceDomain);
         token.userId = dbUser.id;
+        token.workspaceDomain = workspaceDomain;
       } else if (account.provider === DEV_LOGIN_PROVIDER && user?.id && user.email) {
-        await ensureAutoJoin(db, { id: user.id, email: user.email });
+        // Seeded demo users count as members of their email domain.
+        const workspaceDomain = emailDomain(user.email);
+        await ensureAutoJoin(db, { id: user.id, email: user.email }, workspaceDomain);
         token.userId = user.id;
+        token.workspaceDomain = workspaceDomain;
       }
       return token;
     },
     session({ session, token }) {
       if (typeof token.userId === "string") session.user.id = token.userId;
+      session.workspaceDomain = typeof token.workspaceDomain === "string" ? token.workspaceDomain : null;
       return session;
     },
   },
