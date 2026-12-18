@@ -271,8 +271,8 @@ export async function editRestaurant(
 
 /**
  * Admin only. Removes the item from this community and soft-deletes the
- * community's comments on it. The shared item and people's records stay; a
- * member adding or recording it again brings it back.
+ * community's comments on it. The shared item and people's records stay, and
+ * nobody can record it here any more; a member adding it again brings it back.
  */
 export async function removeItemFromCommunity(
   db: Db,
