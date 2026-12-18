@@ -56,7 +56,9 @@ You need Node 22 and Docker.
    npm run db:generate
    ```
 3. Check the new SQL in `drizzle/`, then apply it locally with `npm run db:migrate`.
-4. Commit the migration with your change. Every deploy runs the migrations.
+4. Commit the migration with your change. Production deploys run the migrations before the build (see [Neon database](#c-neon-database) for previews).
+
+For a data change (rows, not schema), write it as a custom migration so the journal stays consistent: `npm run db:generate -- --custom --name=<what>`, then fill in the generated SQL file.
 
 ## Project layout
 
@@ -69,7 +71,7 @@ src/db/          Drizzle schema (schema.ts) and the database client
 src/lib/         Small helpers: formatting, sorting, categories, dev-login gating, contact email
 src/auth.ts      Auth.js setup (Google, and demo sign-in in dev)
 drizzle/         Generated SQL migrations
-scripts/         migrate.ts, seed.ts, load-env.ts
+scripts/         migrate.ts, vercel-build.ts (Vercel's build: migrations, then next build), seed.ts, load-env.ts
 tests/           unit/, integration/ (needs Postgres), fixtures/
 docs/design.md   What the app does and why
 ```
@@ -91,11 +93,7 @@ These steps are for Auke. The GitHub repository is https://github.com/AukeSonnev
 1. Sign in at https://vercel.com with your GitHub account. Use the Hobby (free) plan.
 2. Add New → Project → import `culturepot`. Give Vercel access to the repository if it asks.
 3. Framework preset: Next.js.
-4. Override the Build Command with:
-   ```sh
-   npm run db:migrate && npm run build
-   ```
-   Every deploy, previews included, now runs the migrations against that deployment's `DATABASE_URL`.
+4. Leave the Build Command alone: `vercel.json` in the repo sets it to `npm run vercel-build` (`scripts/vercel-build.ts`), which runs the migrations when needed and then `next build`. Production deploys always migrate; previews only with `MIGRATE_PREVIEWS=1` (step c).
 5. Deploy. The first deploy fails because there is no `DATABASE_URL` yet. That's expected; you redeploy in step h.
 
 Note the production URL Vercel gives you, e.g. `https://culturepot.vercel.app`. The steps below call its domain `<prod-domain>`.
@@ -104,8 +102,10 @@ Note the production URL Vercel gives you, e.g. `https://culturepot.vercel.app`. 
 
 1. In the Vercel project: Storage → Create Database → Neon (Postgres).
 2. Connect it to the project for all environments (Production, Preview, Development).
-3. Check Settings → Environment Variables: there must be a `DATABASE_URL` with the **pooled** connection string. If the integration named it differently, add `DATABASE_URL` yourself with the pooled string.
-4. If the integration offers a database branch per preview deployment, turn it on. Then each preview migrates its own copy of the data. **Without it, preview deploys run their migrations against the production database.**
+3. Check Settings → Environment Variables: `DATABASE_URL` must be Neon's **pooled** connection string, the one whose host contains `-pooler`. The app connects from serverless functions, so it goes through Neon's connection pooler. If the integration named it differently, add `DATABASE_URL` yourself with the pooled string. Migrations use `DATABASE_URL_UNPOOLED` (the direct connection) when it is set, which the Neon integration usually adds; otherwise they use `DATABASE_URL`.
+4. Previews and migrations. A preview build only migrates when `MIGRATE_PREVIEWS=1`; otherwise its log says "Skipping migrations", because without its own database it would migrate the production database before the PR is merged.
+   - **Recommended:** if the integration offers a database branch per preview deployment, turn it on and add `MIGRATE_PREVIEWS` = `1` for the Preview environment. Each preview then migrates its own copy of the data.
+   - **Without preview branches:** leave `MIGRATE_PREVIEWS` unset. Previews share the production database and never migrate it; production migrates when the PR is merged. So the preview of a PR that changes the schema runs its new code against the old schema and may break where it uses the change.
 
 ### d. Google OAuth
 
@@ -147,7 +147,9 @@ In the Vercel project: Settings → Environment Variables.
 | `AUTH_GOOGLE_SECRET` | Client secret from step d | Production, Preview |
 | `TMDB_READ_ACCESS_TOKEN` | Read Access Token from step f | Production, Preview |
 | `INITIAL_ADMIN_EMAILS` | Your own Breeze email. Comma-separated; these people become admin. | Production, Preview |
-| `DATABASE_URL` | Set by the Neon integration (step c) | All |
+| `DATABASE_URL` | Set by the Neon integration (step c): the pooled (`-pooler`) string | All |
+| `DATABASE_URL_UNPOOLED` | Set by the Neon integration: the direct string, used for migrations | All |
+| `MIGRATE_PREVIEWS` | `1` only if Neon gives each preview its own database branch (step c) | Preview |
 
 Never set `AUTH_DEV_LOGIN` or `EXTERNAL_FAKE` in Vercel. Production builds ignore them anyway, previews included.
 
@@ -181,7 +183,7 @@ Do this after the first push, and after CI has run once, so the "check" status s
 
 1. Open a PR. CI runs `npm run check`, and Vercel builds a preview with a link in the PR.
 2. Get it approved and merge.
-3. Vercel deploys `main` to production and runs the migrations first.
+3. Vercel deploys `main` to production and runs the migrations first. If a migration fails, the deploy fails and the previous version stays live.
 
 ## Data and privacy
 
