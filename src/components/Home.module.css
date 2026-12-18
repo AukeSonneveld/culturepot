@@ -224,6 +224,12 @@
   white-space: nowrap;
 }
 
+.more {
+  align-self: center;
+  font-size: 14px;
+  padding: 9px 22px;
+}
+
 .quickWantForm {
   display: flex;
   flex-direction: column;

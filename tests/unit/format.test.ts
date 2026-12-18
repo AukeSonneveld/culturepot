@@ -12,7 +12,7 @@ import {
   starsAriaLabel,
   timeAgo,
 } from "@/lib/format";
-import { DEFAULT_TOP_PERIOD, parseSort, sortHref } from "@/lib/sort";
+import { DEFAULT_TOP_PERIOD, parsePage, parseSort, sortHref } from "@/lib/sort";
 
 describe("rating display", () => {
   it("converts the stored 1–10 scale to half stars", () => {
@@ -115,6 +115,19 @@ describe("sort in the URL", () => {
     }
     expect(sortHref("/movies", { sort: "hot" })).toBe("/movies");
     expect(sortHref("/", { sort: "top", period: "month" })).toBe("/?sort=top&period=month");
+  });
+
+  it("keeps the sort in page links", () => {
+    expect(sortHref("/movies", { sort: "hot" }, 2)).toBe("/movies?page=2");
+    expect(sortHref("/", { sort: "top", period: "week" }, 3)).toBe("/?sort=top&period=week&page=3");
+    expect(sortHref("/books", { sort: "new" }, 1)).toBe("/books?sort=new");
+  });
+
+  it("parses the page, defaulting to 1", () => {
+    expect(parsePage({})).toBe(1);
+    expect(parsePage({ page: "3" })).toBe(3);
+    for (const page of ["0", "-1", "2.5", "abc", "99999999"]) expect(parsePage({ page })).toBe(1);
+    expect(parsePage({ page: ["2", "5"] })).toBe(2);
   });
 });
 

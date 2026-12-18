@@ -1,4 +1,4 @@
-// The home pages' sort, read from and written to the URL (?sort=new, ?sort=top&period=month).
+// The home pages' sort and page, read from and written to the URL (?sort=new, ?sort=top&period=month&page=2).
 import type { Sort } from "@/server/ranking";
 import type { TopPeriod } from "@/server/rules";
 
@@ -33,16 +33,23 @@ export function parseSort(params: { sort?: SearchParamValue; period?: SearchPara
   }
 }
 
-/** The URL of `basePath` with this sort; Hot is the bare path. */
-export function sortHref(basePath: string, sort: Sort): string {
-  switch (sort.sort) {
-    case "hot":
-      return basePath;
-    case "top":
-      return `${basePath}?sort=top&period=${sort.period}`;
-    default:
-      return `${basePath}?sort=${sort.sort}`;
-  }
+/** Rows per home page. */
+export const HOME_PAGE_SIZE = 50;
+
+/** 1-based; anything missing or invalid is page 1. */
+export function parsePage(params: { page?: SearchParamValue }): number {
+  const page = Number(first(params.page));
+  return Number.isInteger(page) && page >= 1 && page <= 10_000 ? page : 1;
+}
+
+/** The URL of `basePath` with this sort and page; Hot on page 1 is the bare path. */
+export function sortHref(basePath: string, sort: Sort, page = 1): string {
+  const params = new URLSearchParams();
+  if (sort.sort !== "hot") params.set("sort", sort.sort);
+  if (sort.sort === "top") params.set("period", sort.period);
+  if (page > 1) params.set("page", String(page));
+  const query = params.toString();
+  return query ? `${basePath}?${query}` : basePath;
 }
 
 export function topPeriodLabel(period: TopPeriod): string {

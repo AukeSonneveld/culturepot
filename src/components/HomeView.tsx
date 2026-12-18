@@ -4,7 +4,7 @@ import { getDb } from "@/db";
 import type { Category } from "@/db/schema";
 import { type CategoryConfig, getCategory } from "@/lib/categories";
 import { formatAverage, pluralize, recordLabel } from "@/lib/format";
-import { TOP_PERIODS, parseSort, sortHref, topPeriodLabel } from "@/lib/sort";
+import { HOME_PAGE_SIZE, TOP_PERIODS, parsePage, parseSort, sortHref, topPeriodLabel } from "@/lib/sort";
 import { type RankedItem, type Sort, getCommunityStats, getProfileLists, rankItems } from "@/server/ranking";
 import { type Viewer } from "@/server/viewer";
 import { ActionForm } from "./ActionForm";
@@ -28,12 +28,24 @@ export async function HomeView({
 }) {
   const db = getDb();
   const sort = parseSort(searchParams);
+  const page = parsePage(searchParams);
+  const offset = (page - 1) * HOME_PAGE_SIZE;
   const basePath = category ? `/${category.slug}` : "/";
-  const [items, stats, lists] = await Promise.all([
-    rankItems(db, { ...sort, communityId: viewer.community.id, viewerId: viewer.user.id, category: category?.id }),
+  const [rows, stats, lists] = await Promise.all([
+    // One extra row tells whether there is a next page.
+    rankItems(db, {
+      ...sort,
+      communityId: viewer.community.id,
+      viewerId: viewer.user.id,
+      category: category?.id,
+      limit: HOME_PAGE_SIZE + 1,
+      offset,
+    }),
     getCommunityStats(db, viewer.community.id),
     getProfileLists(db, { userId: viewer.user.id, communityId: viewer.community.id, category: category?.id }),
   ]);
+  const items = rows.slice(0, HOME_PAGE_SIZE);
+  const hasMore = rows.length > HOME_PAGE_SIZE;
   const addHref = category ? `/add?category=${category.id}` : "/add";
   const addLabel = category ? category.singular : "Add something";
   const title = category ? category.label : "Everything";
@@ -61,11 +73,25 @@ export async function HomeView({
           <SortTabs basePath={basePath} sort={sort} />
 
           {items.length > 0 ? (
-            <ol className={styles.list}>
-              {items.map((item, index) => (
-                <Row key={item.id} item={item} rank={index + 1} showCategory={!category} />
-              ))}
-            </ol>
+            <>
+              <ol className={styles.list} start={offset + 1}>
+                {items.map((item, index) => (
+                  <Row key={item.id} item={item} rank={offset + index + 1} showCategory={!category} />
+                ))}
+              </ol>
+              {hasMore && (
+                <Link href={sortHref(basePath, sort, page + 1)} className={`${ui.btnOutline} ${styles.more}`}>
+                  More
+                </Link>
+              )}
+            </>
+          ) : page > 1 ? (
+            <div className={`${ui.card} ${styles.empty}`}>
+              <p>Nothing more here.</p>
+              <Link href={sortHref(basePath, sort)} className={ui.btnOutline}>
+                Back to the top
+              </Link>
+            </div>
           ) : (
             <EmptyState sort={sort} category={category} addHref={addHref} addLabel={addLabel} />
           )}
