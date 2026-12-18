@@ -13,6 +13,8 @@ export const metadata: Metadata = { title: "Sign in" };
 
 const ERRORS: Record<string, string> = {
   AccessDenied: "Sign in with a Google account whose email address is verified.",
+  WorkspaceAccountRequired:
+    "Sign in with your work Google account. A personal Google account with a work email address can't sign in.",
   CredentialsSignin: "That demo user doesn't exist. Run npm run db:seed?",
 };
 

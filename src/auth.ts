@@ -9,8 +9,8 @@ import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import { getDb } from "@/db";
 import { isDemoEmail, isDevLoginEnabled } from "@/lib/dev-login";
-import { ensureAutoJoin } from "@/server/memberships";
-import { emailDomain, googleWorkspaceDomain } from "@/server/rules";
+import { ensureAutoJoin, listCommunityEmailDomains } from "@/server/memberships";
+import { emailDomain, googleWorkspaceDomain, isRefusedGoogleSignIn } from "@/server/rules";
 import { getUserByEmail, upsertUser } from "@/server/users";
 
 declare module "next-auth" {
@@ -48,10 +48,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   session: { strategy: "jwt" },
   pages: { signIn: "/signin", error: "/signin" },
   callbacks: {
-    signIn({ account, profile }) {
+    async signIn({ account, profile }) {
       if (account?.provider === "google") {
         // Only Google accounts whose email Google has verified.
-        return profile?.email_verified === true && typeof profile.email === "string";
+        if (profile?.email_verified !== true || typeof profile.email !== "string") return false;
+        const communityDomains = await listCommunityEmailDomains(getDb());
+        return isRefusedGoogleSignIn(profile.email, profile.hd, communityDomains)
+          ? "/signin?error=WorkspaceAccountRequired"
+          : true;
       }
       return account?.provider === DEV_LOGIN_PROVIDER && isDevLoginEnabled();
     },

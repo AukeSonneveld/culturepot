@@ -124,7 +124,7 @@ In your personal Google Cloud account (https://console.cloud.google.com):
 4. Data Access (scopes): only `openid`, `email` and `profile`. These are non-sensitive, so Google doesn't need to verify the app. Uploading a logo would trigger a brand review, so leave it out.
 5. Audience: publish the app ("In production"), so any Google account can sign in. People without a Breeze address see a "No access yet" page.
 
-   Auto-join checks more than the email address: someone joins Breeze only when Google's `hd` (hosted domain) claim says their account belongs to the `breeze.social` Google Workspace. A personal Google account registered with a @breeze.social address has no `hd`; it can sign in but sees "No access yet".
+   Auto-join checks more than the email address: someone joins Breeze only when Google's `hd` (hosted domain) claim says their account belongs to the `breeze.social` Google Workspace. A personal Google account registered with a @breeze.social address has no `hd`, so sign-in refuses it and asks for the work account. The same goes for any community's email domain.
 6. Clients → Create client → Web application:
    - Authorized JavaScript origins: `https://<prod-domain>` and `http://localhost:3000`
    - Authorized redirect URIs: `https://<prod-domain>/api/auth/callback/google` and `http://localhost:3000/api/auth/callback/google`

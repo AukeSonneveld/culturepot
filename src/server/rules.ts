@@ -356,6 +356,18 @@ export function googleWorkspaceDomain(email: string, hd: unknown): string | null
   return normalizeEmail(hd) === domain ? domain : null;
 }
 
+/**
+ * Whether a Google sign-in is refused: its email is at a community's email domain,
+ * but Google doesn't confirm (with `hd`) that the account belongs to that domain's
+ * Workspace, e.g. a personal Google account registered with a @breeze.social
+ * address. Anyone else may sign in, including people who get no access.
+ */
+export function isRefusedGoogleSignIn(email: string, hd: unknown, communityDomains: readonly string[]): boolean {
+  const domain = emailDomain(email);
+  const atCommunityDomain = domain !== "" && communityDomains.some((d) => normalizeEmail(d) === domain);
+  return atCommunityDomain && googleWorkspaceDomain(email, hd) === null;
+}
+
 /** Parses INITIAL_ADMIN_EMAILS ("a@x.com, b@y.com") into lowercased emails. */
 export function parseAdminEmails(value: string | undefined): string[] {
   return (value ?? "")

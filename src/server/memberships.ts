@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { type Community, type Membership, type Role, communities, memberships, users } from "@/db/schema";
 import { logActivity } from "./activity";
@@ -50,6 +50,15 @@ export async function requireAdmin(db: Db, userId: string, communityId: string):
   const membership = await requireMember(db, userId, communityId);
   if (membership.role !== "admin") throw new ForbiddenError("Only admins can do this");
   return membership;
+}
+
+/** The email domains communities auto-join people from. */
+export async function listCommunityEmailDomains(db: Db): Promise<string[]> {
+  const rows = await db
+    .select({ emailDomain: communities.emailDomain })
+    .from(communities)
+    .where(isNotNull(communities.emailDomain));
+  return rows.map((r) => r.emailDomain!);
 }
 
 export type UserCommunity = Community & { role: Role; joinedAt: Date };

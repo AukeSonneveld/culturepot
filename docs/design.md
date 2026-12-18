@@ -39,7 +39,7 @@ Each person has at most one record per item. It belongs to the person, not to a 
 
 - Access comes from membership of a community, not from the email domain alone.
 - **v1 shows one community, Breeze**, but the data model has communities from the start (`communities`, `memberships`, and `community_id` on comments and on community item activity).
-- Signing in with Google with a `@breeze.social` address makes you a Breeze member automatically. Other addresses get a "no access yet" page.
+- Signing in with your Breeze Google Workspace account (a `@breeze.social` address) makes you a Breeze member automatically. A personal Google account with a `@breeze.social` address can't sign in. Other addresses get a "no access yet" page.
 - An item appears in a community once a member of that community has added it or has a record of it.
 - Each community has admins. Admins can delete any comment, remove members, and make others admin. The first admin of Breeze is Auke.
 - An admin deleting an item removes it from that community (with its comments there); the shared item and people's records stay. A member adding it again brings it back.

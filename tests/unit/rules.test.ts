@@ -12,6 +12,7 @@ import {
   buildCommentThreads,
   emailDomain,
   googleWorkspaceDomain,
+  isRefusedGoogleSignIn,
   hotScore,
   hotWeight,
   isUuid,
@@ -307,6 +308,21 @@ describe("users", () => {
     expect(googleWorkspaceDomain("anna@breeze.social", "other.com")).toBeNull();
     expect(googleWorkspaceDomain("anna@gmail.com", undefined)).toBeNull();
     expect(googleWorkspaceDomain("nope", "breeze.social")).toBeNull();
+  });
+
+  it("refuses a Google account at a community's domain that isn't that domain's Workspace", () => {
+    const domains = ["breeze.social", "Other.org"];
+    // A personal Google account registered with a work address.
+    expect(isRefusedGoogleSignIn("anna@breeze.social", undefined, domains)).toBe(true);
+    expect(isRefusedGoogleSignIn("Anna@Breeze.Social", "", domains)).toBe(true);
+    expect(isRefusedGoogleSignIn("bob@other.org", undefined, domains)).toBe(true);
+    expect(isRefusedGoogleSignIn("anna@breeze.social", "elsewhere.com", domains)).toBe(true);
+    // The Workspace account itself.
+    expect(isRefusedGoogleSignIn("anna@breeze.social", "breeze.social", domains)).toBe(false);
+    // Addresses at no community's domain sign in (and see "No access yet").
+    expect(isRefusedGoogleSignIn("anna@gmail.com", undefined, domains)).toBe(false);
+    expect(isRefusedGoogleSignIn("anna@breeze.social", undefined, [])).toBe(false);
+    expect(isRefusedGoogleSignIn("nope", undefined, domains)).toBe(false);
   });
 });
 
